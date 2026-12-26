@@ -51,6 +51,6 @@ Download `manifest.json`, `main.js`, and `styles.css` from [Releases](https://gi
 ---
 
 <p align="center">
-  <strong>Kasturi 🌸 — Official Obsidian Theme Ecosystem</strong> · v1.0.0 (<a href="./CHANGELOG.md">Changelog</a>)<br/>
+  <strong>Kasturi 🌸 — Official Obsidian Theme Ecosystem</strong> · v1.0.1 (<a href="./CHANGELOG.md">Changelog</a>)<br/>
   Made with ❤️ &amp; 🌸 by <a href="https://github.com/Hardik-Sankhla">Hardik Sankhla</a> (<a href="https://github.com/Hardik-Sankhla">https://github.com/Hardik-Sankhla</a>) · <a href="./LICENSE">MIT License</a>.
 </p>

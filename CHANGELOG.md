@@ -7,6 +7,15 @@ This plugin follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.0.1] — 2026-12-26 *(Obsidian Community Review Compliance Release)*
+
+### Fixed & Hardened
+- **Zero-`innerHTML` DOM Rendering:** Replaced HTML template strings in SVG icons (`createIconEl`) and drawer toggle updates (`replaceChildren`) with strict `createElementNS` SVG DOM construction.
+- **Obsidian API & Popout Window Compatibility:** Switched DOM event hooks (`hookDocument(activeDocument)` + `container.ownerDocument`) and timers (`window.setTimeout` / `window.clearTimeout`) to support popout windows and pass `eslint-plugin-obsidianmd` (`recommended` & `recommendedWithLocalesEn`) with zero errors or warnings.
+- **Settings UI & Manifest Alignment:** Replaced manual `<h2>` heading in `PdfStudioSettingTab` with `new Setting(containerEl).setHeading()`, standardized sentence-case controls, wrapped top-level scope in a clean IIFE, and aligned `minAppVersion` to `1.6.0`.
+
+---
+
 ## [1.0.0] — 2026-12-26 *(First Stable Public Release)*
 
 ### Added & Hardened
