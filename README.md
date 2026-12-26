@@ -44,13 +44,20 @@ Download `manifest.json`, `main.js`, and `styles.css` from [Releases](https://gi
 - **Instant Shortcuts:** `Ctrl+Z` / `Ctrl+Y` undo/redo stacks (up to 200 steps per session).
 - **20 Calibrated Shades + Recent Bar:** Designed for `multiply` blending in Default/Sepia and `screen` blending in Dark mode, with a `20%–75%` live Opacity slider.
 - **Text-Anchored Marginalia &amp; Export:** Inline note editor popover without covering PDF prose, clickable page pins that pulse on jump, `Notes (n)` drawer tab, **Copy quote**, **Copy callout**, and one-click **Export notes to Markdown**.
-- **Command Palette &amp; Settings Tab (`1.0.0`):** Includes `Toggle PDF Studio drawer`, `Highlight`, `Underline`, `Add note`, `Cycle PDF paper mode`, `Export annotations`, and `Undo`/`Redo` commands plus a Settings tab for defaults and orphan entry pruning.
+- **Command Palette &amp; Settings Tab:** Includes `Toggle PDF Studio drawer`, `Highlight`, `Underline`, `Add note`, `Cycle PDF paper mode`, `Export annotations`, and `Undo`/`Redo` commands plus a Settings tab for defaults and orphan entry pruning.
 - **Virtualization &amp; Touch Ready:** Handles PDF.js async `pagerendered` pulsing across distant pages, automatic `vault.on("delete")` cleanup, and touch/stylus (`pointerup`) selection capture alongside `mouseup`.
-- **Works With Any Theme:** Bundles standalone `styles.css` and automatically inherits **Kasturi** Rosewater (`#f5e0dc`) / Rose-Berry (`#b4506a`) tokens when paired with the [Kasturi theme](https://github.com/Hardik-Sankhla/obsidian-kasturi).
+- **Works With Any Theme:** Bundles zero-`!important` `styles.css` and automatically inherits **Kasturi** Rosewater (`#f5e0dc`) / Rose-Berry (`#b4506a`) tokens when paired with the [Kasturi theme](https://github.com/Hardik-Sankhla/obsidian-kasturi).
+
+---
+
+## Permissions &amp; Privacy
+
+- **Local-First Sidecar Storage:** Annotations and attached notes are stored locally in Obsidian's plugin data (`data.json` via `loadData()` / `saveData()`). `.pdf` files are never altered.
+- **Explicit Clipboard Write Only:** Clicking **Copy quote** or **Copy callout** copies the selected text (or Obsidian Markdown quote/callout) to your clipboard via `navigator.clipboard.writeText()`. The plugin never reads the clipboard and makes zero network requests.
 
 ---
 
 <p align="center">
-  <strong>Kasturi 🌸 — Official Obsidian Theme Ecosystem</strong> · v1.0.1 (<a href="./CHANGELOG.md">Changelog</a>)<br/>
+  <strong>Kasturi 🌸 — Official Obsidian Theme Ecosystem</strong> · v1.0.2 (<a href="./CHANGELOG.md">Changelog</a>)<br/>
   Made with ❤️ &amp; 🌸 by <a href="https://github.com/Hardik-Sankhla">Hardik Sankhla</a> (<a href="https://github.com/Hardik-Sankhla">https://github.com/Hardik-Sankhla</a>) · <a href="./LICENSE">MIT License</a>.
 </p>

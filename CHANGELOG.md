@@ -7,6 +7,16 @@ This plugin follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.0.2] — 2026-12-26 *(Build Provenance & CSS Specificity Release)*
+
+### Added & Fixed
+- **Zero-`!important` Stylesheet (`styles.css`):** Replaced all 79 `!important` declarations with scoped `body .pdf-container` / drawer selector specificity while maintaining 100% computed style parity.
+- **Reproducible `esbuild` Build Pipeline:** Added `package.json`, `package-lock.json`, `esbuild.config.mjs`, and `src/main.js` source layout so `npm ci && npm run build` reproduces `main.js` deterministically.
+- **GitHub Build Provenance Attestations:** Added `.github/workflows/release.yml` using `actions/attest-build-provenance@v4` to sign `main.js`, `styles.css`, and `manifest.json` on every tagged release.
+- **Documentation & Hygiene:** Added [`CONTRIBUTING.md`](./CONTRIBUTING.md) and explicit Clipboard Access / privacy documentation in [`README.md`](./README.md).
+
+---
+
 ## [1.0.1] — 2026-12-26 *(Obsidian Community Review Compliance Release)*
 
 ### Fixed & Hardened

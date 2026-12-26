@@ -1,0 +1,22 @@
+{
+  "name": "kasturi-pdf-studio",
+  "version": "1.0.2",
+  "description": "Zero-reload PDF highlights, underlines, paper modes, and text-anchored notes stored in sidecar data.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "node esbuild.config.mjs production"
+  },
+  "keywords": [
+    "obsidian",
+    "plugin",
+    "pdf",
+    "annotations",
+    "kasturi"
+  ],
+  "author": "Hardik Sankhla",
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "0.24.2"
+  }
+}
