@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Kasturi Research & PDF Studio — Context-Aware Selection Popover & Inline Note Editor (MIT License)
+ * Kasturi Research & PDF Studio — Ultra-Compact Two-Tier Selection Popover & Micro-Editor (MIT License)
  */
 import { Notice } from "obsidian";
 import {
@@ -59,6 +59,7 @@ function buildObservationRow(initialType, onChange) {
       cls: "pdf-studio-obs-pill",
       text: obs.label,
       data: { obs: obs.id },
+      title: `Classify as ${obs.label}`,
       style: { "--pdf-studio-obs-color": obs.color },
       onClick: () => {
         current = obs.id;
@@ -70,10 +71,7 @@ function buildObservationRow(initialType, onChange) {
     obsRow.appendChild(btn);
   }
   sync();
-  return {
-    obsRow,
-    getValue: () => current
-  };
+  return { obsRow, getValue: () => current };
 }
 
 export function positionPopover(m, popover, anchorRect) {
@@ -81,12 +79,13 @@ export function positionPopover(m, popover, anchorRect) {
   if (!vc || !popover) return;
   const vcRect = vc.getBoundingClientRect();
   const popRect = popover.getBoundingClientRect();
-  const popW = popRect.width || 312;
-  const popH = popRect.height || 240;
-  const pad = 10;
+  const expanded = popover.classList.contains("is-expanded");
+  const popW = popRect.width || (expanded ? 276 : 228);
+  const popH = popRect.height || (expanded ? 196 : 36);
+  const pad = 8;
 
   let left = Math.max(pad, (vcRect.width - popW) / 2);
-  let top = 16;
+  let top = 12;
 
   if (anchorRect) {
     const relLeft = anchorRect.left - vcRect.left;
@@ -95,10 +94,11 @@ export function positionPopover(m, popover, anchorRect) {
     const relBottom = anchorRect.bottom - vcRect.top;
     const centerX = (relLeft + relRight) / 2;
     left = Math.min(Math.max(pad, centerX - popW / 2), Math.max(pad, vcRect.width - popW - pad));
-    if (relBottom + popH + pad <= vcRect.height) {
-      top = relBottom + 8;
-    } else if (relTop - popH - pad >= 0) {
-      top = relTop - popH - 8;
+    // Prefer sitting cleanly ABOVE selection so lower lines stay readable; flip below if near top.
+    if (relTop - popH - pad >= 0) {
+      top = relTop - popH - 6;
+    } else if (relBottom + popH + pad <= vcRect.height) {
+      top = relBottom + 6;
     } else {
       top = Math.max(pad, vcRect.height - popH - pad);
     }
@@ -118,14 +118,15 @@ export function openSelectionPopover(plugin, m, snap, opts = {}) {
 
   let markType = opts.type === "underline" || plugin.toolMode === "underline" ? "underline" : "highlight";
   let activeColor = opts.color || plugin.settings.color;
+  let expanded = Boolean(opts.expanded || opts.focusNote);
 
   const noteInput = h("textarea", { cls: "pdf-studio-popover-note" });
-  noteInput.placeholder = "Write an observation or note...";
+  noteInput.placeholder = "Observation or note...";
   noteInput.rows = 2;
 
   const tagInput = h("input", { cls: "pdf-studio-popover-tags" });
   tagInput.type = "text";
-  tagInput.placeholder = "# Tags, separated by commas";
+  tagInput.placeholder = "#tags (comma separated)";
 
   const { obsRow, getValue: getObservationType } = buildObservationRow(opts.observationType || "note");
   const { chipRow } = buildQuickTagRow(plugin.settings.quickTagChips, tagInput);
@@ -137,48 +138,14 @@ export function openSelectionPopover(plugin, m, snap, opts = {}) {
     }
   };
 
-  const modeBtn = h(
-    "button",
-    {
-      cls: "pdf-studio-popover-mode",
-      title: "Toggle Highlight / Underline",
-      onClick: () => {
-        markType = markType === "highlight" ? "underline" : "highlight";
-        modeBtn.replaceChildren(
-          createIconEl(markType === "underline" ? "underline" : "highlighter", 14),
-          h("span", { text: markType === "underline" ? "Underline" : "Highlight" })
-        );
-        modeBtn.classList.toggle("is-underline", markType === "underline");
-      }
-    },
-    [createIconEl(markType === "underline" ? "underline" : "highlighter", 14), h("span", { text: markType === "underline" ? "Underline" : "Highlight" })]
-  );
-
-  const swatchStrip = h("div", { cls: "pdf-studio-popover-swatches" });
-  for (const sw of POPOVER_SWATCHES) {
-    const btn = h("button", {
-      cls: "pdf-studio-popover-swatch",
-      label: sw.name,
-      title: sw.name,
-      data: { color: sw.hex },
-      style: { "--pdf-studio-color": sw.hex },
-      onClick: () => {
-        activeColor = sw.hex;
-        plugin.setColor(sw.hex);
-        updateSwatches();
-      }
-    });
-    swatchBtns.push(btn);
-    swatchStrip.appendChild(btn);
-  }
-  updateSwatches();
-
-  const commit = async (copyAfter) => {
-    const noteText = normalizeSpace(noteInput.value) ? noteInput.value.trim() : "";
-    const tags = parseTags(tagInput.value);
-    const observationType = getObservationType();
-    const items = plugin.applySnapshot(m, snap, markType, {
-      color: activeColor,
+  const commitHighlight = async (colorOverride, typeOverride, copyAfter = false, includeFields = false) => {
+    const color = colorOverride || activeColor;
+    const type = typeOverride || markType;
+    const noteText = includeFields && normalizeSpace(noteInput.value) ? noteInput.value.trim() : "";
+    const tags = includeFields ? parseTags(tagInput.value) : [];
+    const observationType = includeFields ? getObservationType() : "note";
+    const items = plugin.applySnapshot(m, snap, type, {
+      color,
       note: noteText,
       tags,
       observationType,
@@ -194,49 +161,137 @@ export function openSelectionPopover(plugin, m, snap, opts = {}) {
         ? `> [!quote] ${obsLabel} · ${link}\n> ${snap.text}\n>\n> **Note:** ${noteText}`
         : `> ${snap.text}\n> — ${link}`;
       await plugin.copyText(payload);
-      new Notice("Saved highlight & copied link");
+      new Notice("Highlighted & copied link");
     }
     return items;
   };
 
-  const popover = h("div", { cls: "pdf-studio-popover" }, [
-    h("div", { cls: "pdf-studio-popover-head" }, [
-      modeBtn,
-      swatchStrip,
-      h("button", {
-        cls: "pdf-studio-icon-btn is-small",
-        icon: ["close", 13],
-        label: "Close",
-        onClick: () => closeSelectionPopover(m)
-      })
-    ]),
+  const modeBtn = h(
+    "button",
+    {
+      cls: `pdf-studio-popover-mode${markType === "underline" ? " is-underline" : ""}`,
+      title: "Toggle Highlight / Underline",
+      label: "Toggle Highlight or Underline",
+      onClick: () => {
+        if (!expanded) {
+          // 1-click instant underline in compact capsule mode!
+          void commitHighlight(activeColor, "underline", false, false);
+          return;
+        }
+        markType = markType === "highlight" ? "underline" : "highlight";
+        modeBtn.replaceChildren(createIconEl(markType === "underline" ? "underline" : "highlighter", 13));
+        modeBtn.classList.toggle("is-underline", markType === "underline");
+      }
+    },
+    [createIconEl(markType === "underline" ? "underline" : "highlighter", 13)]
+  );
+
+  const swatchStrip = h("div", { cls: "pdf-studio-popover-swatches" });
+  for (const sw of POPOVER_SWATCHES) {
+    const btn = h("button", {
+      cls: "pdf-studio-popover-swatch",
+      label: sw.name,
+      title: expanded ? sw.name : `Highlight (${sw.name})`,
+      data: { color: sw.hex },
+      style: { "--pdf-studio-color": sw.hex },
+      onClick: () => {
+        activeColor = sw.hex;
+        plugin.setColor(sw.hex);
+        updateSwatches();
+        // In compact capsule mode, clicking a color dot immediately highlights!
+        if (!expanded) {
+          void commitHighlight(sw.hex, markType, false, false);
+        }
+      }
+    });
+    swatchBtns.push(btn);
+    swatchStrip.appendChild(btn);
+  }
+  updateSwatches();
+
+  const bodyWrap = h("div", { cls: "pdf-studio-popover-body" }, [
     obsRow,
     noteInput,
     tagInput,
     chipRow,
     h("div", { cls: "pdf-studio-popover-foot" }, [
       h("button", {
-        cls: "pdf-studio-btn",
+        cls: "pdf-studio-btn is-small",
         text: "Cancel",
         onClick: () => closeSelectionPopover(m)
       }),
       h("span", { cls: "pdf-studio-spacer" }),
       h("button", {
-        cls: "pdf-studio-icon-btn",
-        icon: ["link", 14],
+        cls: "pdf-studio-icon-btn is-small",
+        icon: ["link", 13],
         label: "Save & Copy Link",
-        title: "Save & Copy Link",
-        onClick: () => void commit(true)
+        title: "Save & Copy Obsidian Link",
+        onClick: () => void commitHighlight(activeColor, markType, true, true)
       }),
       h("button", {
-        cls: "pdf-studio-btn is-primary pdf-studio-popover-save",
+        cls: "pdf-studio-btn is-small is-primary pdf-studio-popover-save",
         text: "Save",
-        onClick: () => void commit(false)
+        onClick: () => void commitHighlight(activeColor, markType, false, true)
       })
     ])
   ]);
 
-  // Never steal text selection when interacting with swatches/chips/pills.
+  let popover = null;
+  let expandBtn = null;
+  const syncExpanded = () => {
+    if (popover) popover.classList.toggle("is-expanded", expanded);
+    if (expandBtn) expandBtn.classList.toggle("is-active", expanded);
+    bodyWrap.style.display = expanded ? "flex" : "none";
+    for (const b of swatchBtns) {
+      b.title = expanded ? b.getAttribute("aria-label") : `Highlight (${b.getAttribute("aria-label")})`;
+    }
+    if (popover) positionPopover(m, popover, snap.anchorRect);
+  };
+
+  expandBtn = h(
+    "button",
+    {
+      cls: "pdf-studio-popover-expand",
+      title: "Add Observation, Note & Tags",
+      label: "Expand observation and note editor",
+      onClick: () => {
+        expanded = !expanded;
+        syncExpanded();
+      }
+    },
+    [createIconEl("note", 13), h("span", { text: "Obs" })]
+  );
+
+  const quickCopyBtn = h("button", {
+    cls: "pdf-studio-icon-btn is-small",
+    icon: ["quote", 12],
+    label: "Highlight & Copy Quote",
+    title: "Highlight & Copy Quote",
+    onClick: () => void commitHighlight(activeColor, markType, true, expanded)
+  });
+
+  const sidebarFocusBtn = h("button", {
+    cls: "pdf-studio-icon-btn is-small",
+    icon: ["sidebar", 12],
+    label: "Open Kasturi Right Sidebar",
+    title: "Open Right Sidebar Studio",
+    onClick: () => {
+      if (plugin && typeof plugin.openSidebarTab === "function") void plugin.openSidebarTab("notes");
+    }
+  });
+
+  popover = h("div", { cls: `pdf-studio-popover${expanded ? " is-expanded" : ""}` }, [
+    h("div", { cls: "pdf-studio-popover-head" }, [
+      swatchStrip,
+      modeBtn,
+      expandBtn,
+      quickCopyBtn,
+      sidebarFocusBtn
+    ]),
+    bodyWrap
+  ]);
+
+  // Never steal text selection when interacting with buttons/swatches/chips.
   popover.addEventListener("mousedown", (e) => {
     if (!(e.target.closest && e.target.closest("input, textarea, select"))) e.preventDefault();
     e.stopPropagation();
@@ -247,7 +302,7 @@ export function openSelectionPopover(plugin, m, snap, opts = {}) {
       closeSelectionPopover(m);
     } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey || e.target === tagInput)) {
       e.preventDefault();
-      void commit(false);
+      void commitHighlight(activeColor, markType, false, true);
     }
     e.stopPropagation();
   };
@@ -256,7 +311,7 @@ export function openSelectionPopover(plugin, m, snap, opts = {}) {
 
   m.viewerContainer.appendChild(popover);
   m.ui.popover = popover;
-  positionPopover(m, popover, snap.anchorRect);
+  syncExpanded();
   if (opts.focusNote) noteInput.focus();
   return popover;
 }
@@ -269,6 +324,12 @@ export function closeNoteEditor(m) {
 export function openNoteEditor(plugin, m, id) {
   const a = plugin.find(plugin.pathOf(m), id);
   if (!a) return;
+
+  // Prefer focusing the inline editor inside the docked Right Sidebar when available!
+  if (plugin && typeof plugin.editInSidebar === "function" && plugin.editInSidebar(plugin.pathOf(m), id)) {
+    return;
+  }
+
   plugin.closeNoteEditor(m);
 
   const textarea = h("textarea", { cls: "pdf-studio-note-input" });
@@ -277,7 +338,7 @@ export function openNoteEditor(plugin, m, id) {
 
   const tagInput = h("input", { cls: "pdf-studio-popover-tags" });
   tagInput.type = "text";
-  tagInput.placeholder = "# Tags, separated by commas";
+  tagInput.placeholder = "#tags (comma separated)";
   tagInput.value = formatTagsCsv(a.tags || []);
 
   const { obsRow, getValue: getObservationType } = buildObservationRow(a.observationType || "note");
@@ -286,10 +347,10 @@ export function openNoteEditor(plugin, m, id) {
   const editor = h("div", { cls: "pdf-studio-note-editor", data: { id } }, [
     h("div", { cls: "pdf-studio-note-editor-head" }, [
       h("span", { cls: "pdf-studio-note-editor-title" }, [
-        createIconEl("note", 14),
-        h("span", { text: `${observationMeta(a.observationType).label} · Page ${a.page}` })
+        createIconEl("note", 13),
+        h("span", { text: `${observationMeta(a.observationType).label} · p.${a.page}` })
       ]),
-      h("button", { cls: "pdf-studio-icon-btn", icon: ["close", 14], label: "Close", onClick: () => plugin.closeNoteEditor(m) })
+      h("button", { cls: "pdf-studio-icon-btn is-small", icon: ["close", 13], label: "Close", onClick: () => plugin.closeNoteEditor(m) })
     ]),
     h("div", { cls: "pdf-studio-note-editor-quote", text: a.selectedText, style: { "--pdf-studio-color": a.color } }),
     obsRow,
@@ -299,15 +360,15 @@ export function openNoteEditor(plugin, m, id) {
     h("div", { cls: "pdf-studio-note-editor-foot" }, [
       a.note
         ? h("button", {
-            cls: "pdf-studio-btn is-danger",
-            text: "Delete note",
+            cls: "pdf-studio-btn is-small is-danger",
+            text: "Delete",
             onClick: () => plugin.saveNote(m, id, "", a.tags, getObservationType())
           })
         : null,
       h("span", { cls: "pdf-studio-spacer" }),
-      h("button", { cls: "pdf-studio-btn", text: "Cancel", onClick: () => plugin.closeNoteEditor(m) }),
+      h("button", { cls: "pdf-studio-btn is-small", text: "Cancel", onClick: () => plugin.closeNoteEditor(m) }),
       h("button", {
-        cls: "pdf-studio-btn is-primary pdf-studio-note-save",
+        cls: "pdf-studio-btn is-small is-primary pdf-studio-note-save",
         text: "Save",
         onClick: () => plugin.saveNote(m, id, textarea.value, tagInput.value, getObservationType())
       })
@@ -334,7 +395,5 @@ export function openNoteEditor(plugin, m, id) {
   m.container.appendChild(editor);
   m.ui.noteEditor = editor;
   m.editingId = id;
-  plugin.toggleDrawer(m, true, "notes");
-  plugin.renderNotes(m);
   textarea.focus();
 }

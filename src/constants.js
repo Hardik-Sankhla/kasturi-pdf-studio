@@ -3,20 +3,22 @@
  * Kasturi Research & PDF Studio — Constants, Palette, Icons & DOM Helpers (MIT License)
  */
 
+export const VIEW_TYPE_KASTURI_SIDEBAR = "kasturi-studio-sidebar";
+
 export const DEFAULT_QUICK_TAGS = ["definition", "question", "thesis", "results", "compute", "insight"];
 
 export const OBSERVATION_TYPES = [
-  { id: "note", label: "Note", color: "#a69b9f" },
-  { id: "claim", label: "Claim", color: "#f5e0dc" },
-  { id: "evidence", label: "Evidence", color: "#8ce99a" },
-  { id: "method", label: "Method", color: "#74c0fc" },
-  { id: "question", label: "Question", color: "#ffe066" },
-  { id: "limitation", label: "Limitation", color: "#ff8787" }
+  { id: "note", label: "Note", short: "Note", color: "#a69b9f" },
+  { id: "claim", label: "Claim", short: "Claim", color: "#f5e0dc" },
+  { id: "evidence", label: "Evidence", short: "Evid", color: "#8ce99a" },
+  { id: "method", label: "Method", short: "Method", color: "#74c0fc" },
+  { id: "question", label: "Question", short: "Q", color: "#ffe066" },
+  { id: "limitation", label: "Limitation", short: "Limit", color: "#ff8787" }
 ];
 
 export function normalizeObservationType(raw) {
   const s = String(raw || "").trim().toLowerCase();
-  const match = OBSERVATION_TYPES.find((o) => o.id === s || o.label.toLowerCase() === s);
+  const match = OBSERVATION_TYPES.find((o) => o.id === s || o.label.toLowerCase() === s || o.short.toLowerCase() === s);
   return match ? match.id : "note";
 }
 
@@ -29,7 +31,7 @@ export const DEFAULT_SETTINGS = {
   color: "#f5e0dc",
   opacity: 0.45,
   paperMode: "default",
-  autoOpenDrawer: false,
+  autoOpenDrawer: true,
   recentColors: ["#f5e0dc", "#ffe066", "#8ce99a"],
   enableSelectionPopover: true,
   autoResumeReading: true,
@@ -41,25 +43,21 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const PALETTE = [
-  // Row 1: Calibrated Kasturi & study primaries
   { name: "Kasturi Rosewater", hex: "#f5e0dc" },
   { name: "Warm Canary", hex: "#ffe066" },
   { name: "Mint Sage", hex: "#8ce99a" },
   { name: "Sky Mist", hex: "#74c0fc" },
   { name: "Soft Lavender", hex: "#b197fc" },
-  // Row 2: Classic rich & warm accents
   { name: "Sunset Peach", hex: "#ffa94d" },
   { name: "Coral Blush", hex: "#ff8787" },
   { name: "Emerald", hex: "#0bb57d" },
   { name: "Electric Blue", hex: "#2f7cf6" },
   { name: "Royal Purple", hex: "#8e44ec" },
-  // Row 3: Soft warm & botanical pastels
   { name: "Buttercream", hex: "#fef08a" },
   { name: "Soft Peach", hex: "#fed7aa" },
   { name: "Rose Quartz", hex: "#fbcfe8" },
   { name: "Mint Frost", hex: "#bbf7d0" },
   { name: "Sage Leaf", hex: "#a7f3d0" },
-  // Row 4: Cool & luminous pastels
   { name: "Seafoam", hex: "#99f6e4" },
   { name: "Ice Sky", hex: "#bae6fd" },
   { name: "Periwinkle", hex: "#c7d2fe" },
@@ -67,7 +65,7 @@ export const PALETTE = [
   { name: "Classic Gold", hex: "#ffd000" }
 ];
 
-export const POPOVER_SWATCHES = PALETTE.slice(0, 6);
+export const POPOVER_SWATCHES = PALETTE.slice(0, 5);
 export const LIBRARY_STATUSES = ["unread", "reading", "completed", "reference"];
 export const ANNOTATING_MODES = ["highlight", "underline", "note"];
 export const SAVE_DEBOUNCE_MS = 300;
@@ -153,6 +151,16 @@ export const ICON_SHAPES = {
     ["circle", { cx: "18", cy: "19", r: "3" }],
     ["line", { x1: "8.59", x2: "15.42", y1: "13.51", y2: "17.49" }],
     ["line", { x1: "15.41", x2: "8.59", y1: "6.51", y2: "10.49" }]
+  ],
+  sidebar: [
+    ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2" }],
+    ["path", { d: "M15 3v18" }]
+  ],
+  expand: [
+    ["path", { d: "M15 3h6v6" }],
+    ["path", { d: "M9 21H3v-6" }],
+    ["path", { d: "m21 3-7 7" }],
+    ["path", { d: "m3 21 7-7" }]
   ],
   matrix: [
     ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2" }],
@@ -265,7 +273,6 @@ export function h(tag, opts = {}, children = []) {
   return el;
 }
 
-/* Group glyph boxes into visual lines, then merge neighbours on each line into one bar. */
 export function mergeLineBoxes(boxes) {
   const sorted = boxes.slice().sort((a, b) => (a.t + a.b) / 2 - (b.t + b.b) / 2 || a.l - b.l);
   const lines = [];
