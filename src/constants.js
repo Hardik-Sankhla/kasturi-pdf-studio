@@ -67,6 +67,7 @@ export const PALETTE = [
 ];
 
 export const POPOVER_SWATCHES = PALETTE.slice(0, 5);
+export const INK_BAR_SWATCHES = PALETTE.slice(0, 6);
 export const LIBRARY_STATUSES = ["unread", "reading", "completed", "reference"];
 export const ANNOTATING_MODES = ["highlight", "underline", "note"];
 export const SAVE_DEBOUNCE_MS = 300;
@@ -183,7 +184,15 @@ export const ICON_SHAPES = {
     ["path", { d: "M8 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2" }]
   ],
   chevronLeft: [["path", { d: "m15 18-6-6 6-6" }]],
-  chevronRight: [["path", { d: "m9 18 6-6-6-6" }]]
+  chevronRight: [["path", { d: "m9 18 6-6-6-6" }]],
+  plus: [
+    ["path", { d: "M5 12h14" }],
+    ["path", { d: "M12 5v14" }]
+  ],
+  copy: [
+    ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2" }],
+    ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" }]
+  ]
 };
 
 export function createIconEl(name, size = 16) {

@@ -7,7 +7,7 @@
  * zero-reload PDF overlays, offline reading tracker, two-way fenced Markdown sync,
  * 1-click research deliverable exporters, and inline Social / GitHub Profile shareables.
  */
-import { Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
+import { MarkdownView, Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
 import {
   ANNOTATING_MODES,
   CACHE_TTL_MS,
@@ -18,6 +18,7 @@ import {
   SAVE_DEBOUNCE_MS,
   VIEW_TYPE_KASTURI_LIBRARY,
   VIEW_TYPE_KASTURI_SIDEBAR,
+  basenameOf,
   clone,
   colorName,
   createIconEl,
@@ -68,6 +69,7 @@ class PdfStudioPlugin extends Plugin {
     this.redoStack = [];
     this.mounts = new Map();
     this.hookedDocs = new WeakSet();
+    this.lastMainLeaf = null;
     this.saveTimer = null;
     this.syncTimers = new Map();
     this.syncingNotePaths = new Set();
@@ -152,8 +154,15 @@ class PdfStudioPlugin extends Plugin {
   onActiveOrOpen() {
     this.ensureMounts();
     this.syncFileExplorerOrder();
-    const leaf = this.app.workspace.activeLeaf;
-    const isPdf = leaf && leaf.view && leaf.view.file && leaf.view.file.extension === "pdf";
+    const ws = this.app && this.app.workspace;
+    const leaf = ws && ws.activeLeaf;
+    if (leaf && !this.isSidebarLeaf(leaf)) {
+      this.lastMainLeaf = leaf;
+    }
+    const contentLeaf = this.activeContentLeaf();
+    const isPdf = Boolean(
+      contentLeaf && contentLeaf.view && contentLeaf.view.file && contentLeaf.view.file.extension === "pdf"
+    );
     if (isPdf && this.settings.autoOpenDrawer) {
       void this.ensureSidebarLeaf(true);
     }
@@ -343,10 +352,6 @@ class PdfStudioPlugin extends Plugin {
   }
 
   async openShareableModal(opts = {}) {
-    if (!opts.popout) {
-      const docked = await this.openSidebarTab("share", opts);
-      if (docked) return;
-    }
     openShareableStudio(this.app, this, opts);
   }
 
@@ -411,12 +416,143 @@ class PdfStudioPlugin extends Plugin {
     return removed;
   }
 
+  isSidebarLeaf(leaf) {
+    if (!leaf) return true;
+    const vt =
+      (leaf.view && typeof leaf.view.getViewType === "function" && leaf.view.getViewType()) ||
+      (leaf.getViewState && leaf.getViewState().type) ||
+      "";
+    if (
+      vt === VIEW_TYPE_KASTURI_SIDEBAR ||
+      vt === VIEW_TYPE_KASTURI_LIBRARY ||
+      vt === "file-explorer" ||
+      vt === "search" ||
+      vt === "bookmarks" ||
+      vt === "starred" ||
+      vt === "tag" ||
+      vt === "outline" ||
+      vt === "backlink" ||
+      vt === "outgoing-link" ||
+      vt === "all-properties" ||
+      vt === "properties" ||
+      vt === "localgraph"
+    ) {
+      return true;
+    }
+    const ws = this.app && this.app.workspace;
+    if (ws && ws.rootSplit && typeof leaf.getRoot === "function") {
+      try {
+        return leaf.getRoot() !== ws.rootSplit;
+      } catch (_e) {
+        /* ignore */
+      }
+    }
+    return false;
+  }
+
+  activeContentLeaf() {
+    const ws = this.app && this.app.workspace;
+    if (!ws) return null;
+    const leaf = ws.activeLeaf;
+    if (leaf && !this.isSidebarLeaf(leaf)) {
+      this.lastMainLeaf = leaf;
+      return leaf;
+    }
+    if (this.lastMainLeaf && this.lastMainLeaf.view) {
+      if (this.mounts.has(this.lastMainLeaf)) return this.lastMainLeaf;
+      const vt = typeof this.lastMainLeaf.view.getViewType === "function" ? this.lastMainLeaf.view.getViewType() : "";
+      const allOfType = vt && typeof ws.getLeavesOfType === "function" ? ws.getLeavesOfType(vt) || [] : [];
+      if (!allOfType.length || allOfType.includes(this.lastMainLeaf)) {
+        return this.lastMainLeaf;
+      }
+    }
+    if (ws.rootSplit && typeof ws.getMostRecentLeaf === "function") {
+      const recent = ws.getMostRecentLeaf(ws.rootSplit);
+      if (recent && !this.isSidebarLeaf(recent)) {
+        this.lastMainLeaf = recent;
+        return recent;
+      }
+    }
+    return null;
+  }
+
   activeMount() {
     this.ensureMounts();
-    const leaf = this.app.workspace.activeLeaf;
-    if (leaf && this.mounts.has(leaf)) return this.mounts.get(leaf);
+    const contentLeaf = this.activeContentLeaf();
+    if (contentLeaf) {
+      return this.mounts.get(contentLeaf) || null;
+    }
     const pdfLeaf = this.app.workspace.getLeavesOfType("pdf")[0];
     return (pdfLeaf && this.mounts.get(pdfLeaf)) || null;
+  }
+
+  activeMarkdownContext() {
+    const leaf = this.activeContentLeaf();
+    const view = leaf && leaf.view;
+    const file = view && view.file;
+    if (file && String(file.extension || "").toLowerCase() === "pdf") return null;
+    const activeMd =
+      !file && typeof this.app.workspace.getActiveViewOfType === "function"
+        ? this.app.workspace.getActiveViewOfType(MarkdownView)
+        : null;
+    const targetView = file ? view : activeMd;
+    const targetFile = (targetView && targetView.file) || file || null;
+    if (!targetFile) return null;
+    const rawData =
+      (targetView && typeof targetView.data === "string" && targetView.data) ||
+      (targetView && targetView.editor && typeof targetView.editor.getValue === "function" && targetView.editor.getValue()) ||
+      "";
+    const stripped = rawData
+      .replace(/^---\n[\s\S]*?\n---\n?/, " ")
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/[#>*`[\]()!_-]/g, " ")
+      .trim();
+    const wordCount = stripped ? stripped.split(/\s+/).filter(Boolean).length : null;
+    const folder = targetFile.parent && targetFile.parent.path && targetFile.parent.path !== "/" ? targetFile.parent.path : "Vault Root";
+    return {
+      leaf,
+      view: targetView,
+      editor: (targetView && targetView.editor) || null,
+      file: targetFile,
+      title: targetFile.basename || targetFile.name,
+      path: targetFile.path,
+      folder,
+      wordCount
+    };
+  }
+
+  getRecentHighlights(limit = 4) {
+    const rows = [];
+    for (const [pdfPath, list] of Object.entries(this.store.annotations || {})) {
+      for (const a of list || []) {
+        rows.push({
+          ...a,
+          pdfPath,
+          pdfTitle: basenameOf(pdfPath)
+        });
+      }
+    }
+    rows.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+    return rows.slice(0, limit);
+  }
+
+  async insertQuoteIntoActiveNote(item) {
+    if (!item || !item.pdfPath) return false;
+    const base = item.pdfTitle || basenameOf(item.pdfPath);
+    const quoteBody = item.selectedText ? `> ${normalizeSpace(item.selectedText)}` : "> (Highlighted passage)";
+    const noteLine = item.note ? `\n> **${observationMeta(item.observationType).label}:** ${normalizeSpace(item.note)}` : "";
+    const citeLine = `\n>\n> — [[${item.pdfPath}#page=${item.page}|${base}, p. ${item.page}]]`;
+    const snippet = `${quoteBody}${noteLine}${citeLine}\n`;
+
+    await this.copyText(snippet);
+    const mdCtx = this.activeMarkdownContext();
+    if (mdCtx && mdCtx.editor && typeof mdCtx.editor.replaceSelection === "function") {
+      mdCtx.editor.replaceSelection(snippet);
+      new Notice(`Inserted quote into ${mdCtx.title}`);
+      return true;
+    }
+    new Notice("Copied quote to clipboard");
+    return false;
   }
 
   registerCommands() {
