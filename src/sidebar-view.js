@@ -128,13 +128,26 @@ export class KasturiStudioSidebarView extends ItemView {
       onClick: () => new HighlightSearchModal(this.app, this.plugin).open()
     });
 
-    this.ui.shareTopBtn = h("button", {
-      cls: "pdf-studio-btn is-small pdf-studio-shareflex-btn",
-      icon: ["sparkles", 11],
-      text: "ShareFlex",
-      title: "Open ShareFlex Studio & GitHub Cards",
-      onClick: () => this.setTab("share")
-    });
+    /* From Uiverse.io by yaroslavas2001 - https://uiverse.io/yaroslavas2001/lovely-fox-50 (MIT) */
+    const mkFlexBtn = (label, onClick) => h(
+      "button",
+      { cls: "kasturi-flex-btn is-compact", title: "Open Kasturi Flex Share Studio", onClick },
+      [
+        h("div", { cls: "kasturi-flex-wrap" }, [
+          h("span", { cls: "kasturi-flex-text", text: label }),
+          ...[1, 2, 3, 4, 5, 6].map((i) =>
+            h("div", { cls: `kasturi-flex-flower kf-${i}` }, [
+              h("div", { cls: "kasturi-flex-petal p1" }),
+              h("div", { cls: "kasturi-flex-petal p2" }),
+              h("div", { cls: "kasturi-flex-petal p3" }),
+              h("div", { cls: "kasturi-flex-petal p4" })
+            ])
+          )
+        ])
+      ]
+    );
+
+    this.ui.shareTopBtn = mkFlexBtn("Flex", () => this.setTab("share"));
 
     const topBar = h("div", { cls: "pdf-studio-sb-topbar" }, [
       h("div", { cls: "pdf-studio-sb-brand" }, [
@@ -156,8 +169,8 @@ export class KasturiStudioSidebarView extends ItemView {
         cls: "pdf-studio-btn is-small is-primary pdf-studio-sb-nav-libdash",
         icon: ["layoutDashboard", 12],
         text: "Library Dash",
-        title: "Open Library/Library Dashboard.md",
-        onClick: () => void this.app.workspace.openLinkText("Library/Library Dashboard.md", "", "tab")
+        title: "Open Library Dashboard.md",
+        onClick: () => void this.app.workspace.openLinkText("Library Dashboard.md", "", "tab")
       }),
       h("button", {
         cls: "pdf-studio-btn is-small pdf-studio-sb-nav-homedash",
@@ -173,7 +186,7 @@ export class KasturiStudioSidebarView extends ItemView {
       ["tools", "Studio"],
       ["notes", "Notes (0)"],
       ["library", "Library"],
-      ["share", "ShareFlex"]
+      ["share", "Flex"]
     ]) {
       const btn = h("button", {
         cls: `pdf-studio-tab${id === "share" ? " is-shareflex" : ""}${this.activeTab === id ? " is-active" : ""}`,
@@ -410,7 +423,7 @@ export class KasturiStudioSidebarView extends ItemView {
         cls: "pdf-studio-btn is-small",
         text: "Full",
         title: "Open Library Dashboard tab",
-        onClick: () => void this.app.workspace.openLinkText("Library/Library Dashboard.md", "", "tab")
+        onClick: () => void this.app.workspace.openLinkText("Library Dashboard.md", "", "tab")
       })
     ]);
 
@@ -944,12 +957,22 @@ export class KasturiLibrarySidebarView extends ItemView {
           onClick: () => new HighlightSearchModal(this.app, this.plugin).open()
         }),
         h("button", {
-          cls: "pdf-studio-btn is-small pdf-studio-shareflex-btn",
-          icon: ["sparkles", 11],
-          text: "ShareFlex",
-          title: "Share Reading Card & GitHub README",
+          cls: "kasturi-flex-btn is-compact",
+          title: "Flex Reading Card & GitHub README",
           onClick: () => void this.plugin.openSidebarTab("share", { mode: "reading" })
-        })
+        }, [
+          h("div", { cls: "kasturi-flex-wrap" }, [
+            h("span", { cls: "kasturi-flex-text", text: "Flex" }),
+            ...[1, 2, 3, 4, 5, 6].map((i) =>
+              h("div", { cls: `kasturi-flex-flower kf-${i}` }, [
+                h("div", { cls: "kasturi-flex-petal p1" }),
+                h("div", { cls: "kasturi-flex-petal p2" }),
+                h("div", { cls: "kasturi-flex-petal p3" }),
+                h("div", { cls: "kasturi-flex-petal p4" })
+              ])
+            )
+          ])
+        ])
       ])
     ]);
 
@@ -958,8 +981,8 @@ export class KasturiLibrarySidebarView extends ItemView {
         cls: "pdf-studio-btn is-small is-primary pdf-studio-sb-nav-libdash",
         icon: ["layoutDashboard", 12],
         text: "Library Dash",
-        title: "Open Library/Library Dashboard.md",
-        onClick: () => void this.app.workspace.openLinkText("Library/Library Dashboard.md", "", "tab")
+        title: "Open Library Dashboard.md",
+        onClick: () => void this.app.workspace.openLinkText("Library Dashboard.md", "", "tab")
       }),
       h("button", {
         cls: "pdf-studio-btn is-small pdf-studio-sb-nav-homedash",

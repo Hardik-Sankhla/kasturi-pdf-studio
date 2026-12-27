@@ -392,7 +392,7 @@ class PdfStudioPlugin extends Plugin {
     this.addCommand({
       id: "open-library-dashboard",
       name: "Kasturi Library: Open Library Dashboard",
-      callback: () => void this.app.workspace.openLinkText("Library/Library Dashboard.md", "", "tab")
+      callback: () => void this.app.workspace.openLinkText("Library Dashboard.md", "", "tab")
     });
     this.addCommand({
       id: "highlight-selection",
