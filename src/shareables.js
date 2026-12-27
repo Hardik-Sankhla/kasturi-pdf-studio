@@ -7,9 +7,9 @@ import { OBSERVATION_TYPES, todayIso } from "./constants.js";
 import { ensureParentFolder, getLibrarySummary } from "./library-sync.js";
 
 export const SHARE_THEMES = {
-  sakuraDark: {
-    id: "sakuraDark",
-    label: "Sakura Night",
+  kasturiDark: {
+    id: "kasturiDark",
+    label: "Kasturi Night",
     bg1: "#161417",
     bg2: "#221b22",
     cardBg: "rgba(255,255,255,0.045)",
@@ -159,7 +159,7 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawSakuraPetal(ctx, cx, cy, scale, rot, fill) {
+function drawKasturiBlossom(ctx, cx, cy, scale, rot, fill) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(rot);
@@ -179,7 +179,7 @@ function drawSakuraPetal(ctx, cx, cy, scale, rot, fill) {
 }
 
 export function renderShareCardCanvas(canvas, stats, options = {}) {
-  const theme = SHARE_THEMES[options.themeId] || SHARE_THEMES.sakuraDark;
+  const theme = SHARE_THEMES[options.themeId] || SHARE_THEMES.kasturiDark;
   const ratio = SHARE_RATIOS[options.ratioId] || SHARE_RATIOS.post;
   const mode = options.mode || "reading"; // "reading" | "workspace" | "dual"
   const handle = String(options.handle || "@kasturi.reader").trim();
@@ -197,15 +197,15 @@ export function renderShareCardCanvas(canvas, stats, options = {}) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle ambient Sakura glow + blossoms
+  // Subtle ambient Kasturi glow + blossoms
   const glow = ctx.createRadialGradient(W * 0.85, H * 0.14, 10, W * 0.85, H * 0.14, W * 0.45);
   glow.addColorStop(0, theme.pillBg);
   glow.addColorStop(1, "transparent");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
-  drawSakuraPetal(ctx, W - 95, 92, 1.35, 0.25, theme.pillBg);
-  drawSakuraPetal(ctx, 110, H - 90, 1.05, -0.4, theme.badgeBg);
+  drawKasturiBlossom(ctx, W - 95, 92, 1.35, 0.25, theme.pillBg);
+  drawKasturiBlossom(ctx, 110, H - 90, 1.05, -0.4, theme.badgeBg);
 
   const pad = Math.round(W * 0.055);
   const innerW = W - pad * 2;
@@ -392,7 +392,7 @@ export function renderShareCardCanvas(canvas, stats, options = {}) {
   ctx.fillText("github.com/Hardik-Sankhla/obsidian-kasturi", pad, H - pad + 10);
   ctx.textAlign = "right";
   ctx.fillStyle = theme.accent;
-  ctx.fillText("Kasturi Sakura OS 🌸", W - pad, H - pad + 10);
+  ctx.fillText("Kasturi OS", W - pad, H - pad + 10);
   ctx.textAlign = "left";
 }
 
@@ -405,7 +405,7 @@ function escapeXml(str) {
 }
 
 export function buildGithubStatsSvg(stats, opts = {}) {
-  const theme = SHARE_THEMES[opts.themeId] || SHARE_THEMES.sakuraDark;
+  const theme = SHARE_THEMES[opts.themeId] || SHARE_THEMES.kasturiDark;
   const mode = opts.mode || "dual";
   const handle = escapeXml(opts.handle || "@kasturi.reader");
   const fb = stats.featuredBook;
@@ -494,7 +494,7 @@ export class ShareableStudioModal extends Modal {
   constructor(app, plugin, opts = {}) {
     super(app);
     this.plugin = plugin;
-    this.themeId = opts.themeId || "sakuraDark";
+    this.themeId = opts.themeId || "kasturiDark";
     this.ratioId = opts.ratioId || "post";
     this.mode = opts.mode || "reading";
     this.handle = opts.handle || "@kasturi.reader";
@@ -629,7 +629,7 @@ export class ShareableStudioModal extends Modal {
 
     saveSvgBtn.addEventListener("click", async () => {
       const folder = (this.plugin && this.plugin.settings.shareablesFolder) || "Attachments/Shareables";
-      const darkSvg = buildGithubStatsSvg(this.stats, { themeId: "sakuraDark", mode: this.mode, handle: this.handle });
+      const darkSvg = buildGithubStatsSvg(this.stats, { themeId: "kasturiDark", mode: this.mode, handle: this.handle });
       const lightSvg = buildGithubStatsSvg(this.stats, { themeId: "alabasterLight", mode: this.mode, handle: this.handle });
       await ensureParentFolder(this.app, `${folder}/kasturi-stats.svg`);
       for (const [name, content] of [["kasturi-stats.svg", darkSvg], ["kasturi-stats-light.svg", lightSvg]]) {

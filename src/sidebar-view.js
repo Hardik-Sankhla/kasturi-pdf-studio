@@ -50,7 +50,7 @@ export class KasturiStudioSidebarView extends ItemView {
     this.librarySearch = "";
     this.shareState = {
       mode: "reading",
-      themeId: "sakuraDark",
+      themeId: "kasturiDark",
       ratioId: "post",
       handle: "@kasturi.reader",
       showGithub: false
@@ -128,12 +128,20 @@ export class KasturiStudioSidebarView extends ItemView {
       onClick: () => new HighlightSearchModal(this.app, this.plugin).open()
     });
 
+    this.ui.shareTopBtn = h("button", {
+      cls: "pdf-studio-btn is-small pdf-studio-shareflex-btn",
+      icon: ["sparkles", 11],
+      text: "ShareFlex",
+      title: "Open ShareFlex Studio & GitHub Cards",
+      onClick: () => this.setTab("share")
+    });
+
     const topBar = h("div", { cls: "pdf-studio-sb-topbar" }, [
       h("div", { cls: "pdf-studio-sb-brand" }, [
         createIconEl("sparkles", 13),
         h("span", { text: "Kasturi Studio" })
       ]),
-      h("div", { cls: "pdf-studio-row" }, [this.ui.searchBtn, this.ui.undoBtn, this.ui.redoBtn])
+      h("div", { cls: "pdf-studio-row" }, [this.ui.shareTopBtn, this.ui.searchBtn, this.ui.undoBtn, this.ui.redoBtn])
     ]);
 
     const permanentNav = h("div", { cls: "pdf-studio-sb-quicknav" }, [
@@ -165,10 +173,10 @@ export class KasturiStudioSidebarView extends ItemView {
       ["tools", "Studio"],
       ["notes", "Notes (0)"],
       ["library", "Library"],
-      ["share", "Share"]
+      ["share", "ShareFlex"]
     ]) {
       const btn = h("button", {
-        cls: `pdf-studio-tab${this.activeTab === id ? " is-active" : ""}`,
+        cls: `pdf-studio-tab${id === "share" ? " is-shareflex" : ""}${this.activeTab === id ? " is-active" : ""}`,
         text: label,
         data: { tab: id },
         onClick: () => this.setTab(id)
@@ -531,7 +539,7 @@ export class KasturiStudioSidebarView extends ItemView {
         const folder = this.plugin.settings.shareablesFolder || "Attachments/Shareables";
         const stats = computeLiveShareStats(this.plugin, this.app);
         await ensureParentFolder(this.app, `${folder}/kasturi-stats.svg`);
-        for (const [fn, tid] of [["kasturi-stats.svg", "sakuraDark"], ["kasturi-stats-light.svg", "alabasterLight"]]) {
+        for (const [fn, tid] of [["kasturi-stats.svg", "kasturiDark"], ["kasturi-stats-light.svg", "alabasterLight"]]) {
           const svg = buildGithubStatsSvg(stats, { themeId: tid, mode: this.shareState.mode, handle: this.shareState.handle });
           const p = `${folder}/${fn}`;
           const ex = this.app.vault.getAbstractFileByPath(p);
@@ -936,9 +944,9 @@ export class KasturiLibrarySidebarView extends ItemView {
           onClick: () => new HighlightSearchModal(this.app, this.plugin).open()
         }),
         h("button", {
-          cls: "pdf-studio-icon-btn is-small",
-          icon: ["share", 13],
-          label: "Share Reading Wrapped",
+          cls: "pdf-studio-btn is-small pdf-studio-shareflex-btn",
+          icon: ["sparkles", 11],
+          text: "ShareFlex",
           title: "Share Reading Card & GitHub README",
           onClick: () => void this.plugin.openSidebarTab("share", { mode: "reading" })
         })
