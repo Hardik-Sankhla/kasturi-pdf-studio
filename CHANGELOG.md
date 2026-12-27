@@ -7,6 +7,17 @@ This plugin follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.0] — 2026-12-28 *(Offline Reading & Personal Library OS Release)*
+
+### Added
+- **Context-Aware Floating Selection Popover:** Near-selection `.pdf-studio-popover` clamped inside `.pdf-viewer-container` with `Highlight` / `Underline` toggle, 6-color quick swatch strip (`#f5e0dc` Rosewater active ring), note textarea, custom tag input with quick-tag chips (`+definition`, `+question`, `+thesis`, `+results`, `+compute`, `+insight`), `Save` (`Ctrl/Cmd+Enter`), `Save & Copy Link`, and `Cancel` (`Esc`) without stealing the active PDF selection.
+- **Schema v3 Tags & Library Metadata:** Non-destructive migration preserving v2 coordinates while adding per-annotation `tags[]` and per-PDF `store.library[path]` (`title`, `author`, `status`, `currentPage`, `totalPages`, `rating`, `coverColor`, `readingTimeMinutes`, `lastReadAt`, `addedAt`, `notePath`).
+- **Offline Reading Progress & Auto-Resume:** Tracks `currentPage` / `totalPages` on `pagechanging` and `pagesinit`, accumulates idle-aware reading time, and automatically resumes reopening PDFs to the saved page.
+- **Two-Way Fenced Companion Note Sync:** Syncs reading frontmatter and highlighted blocks inside fenced `<!-- kasturi-annotations:start -->` ... `<!-- kasturi-annotations:end -->` markers under `Library/Notes/<Title> - Notes.md` while preserving all user-written prose outside the markers and syncing frontmatter edits back to `data.json`.
+- **Vault-Wide Search & Library Indexing Commands:** Added `Kasturi Library: Search all highlights & notes` modal, `Scan & Index Vault PDFs`, `Open Companion Library Note`, and `Add Note to Selection`, plus a live Library Status card and filtered Notes tab inside the PDF drawer.
+
+---
+
 ## [1.0.2] — 2026-12-26 *(Build Provenance & CSS Specificity Release)*
 
 ### Added & Fixed
