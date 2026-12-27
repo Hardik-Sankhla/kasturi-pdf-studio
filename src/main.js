@@ -16,6 +16,7 @@ import {
   MAX_HISTORY,
   PALETTE,
   SAVE_DEBOUNCE_MS,
+  VIEW_TYPE_KASTURI_LIBRARY,
   VIEW_TYPE_KASTURI_SIDEBAR,
   clone,
   colorName,
@@ -56,7 +57,7 @@ import {
   exportSynthesisMatrix
 } from "./deliverables.js";
 import { openShareableStudio } from "./shareables.js";
-import { KasturiStudioSidebarView } from "./sidebar-view.js";
+import { KasturiLibrarySidebarView, KasturiStudioSidebarView } from "./sidebar-view.js";
 
 class PdfStudioPlugin extends Plugin {
   async onload() {
@@ -79,6 +80,7 @@ class PdfStudioPlugin extends Plugin {
     this._lastUpType = "";
 
     this.registerView(VIEW_TYPE_KASTURI_SIDEBAR, (leaf) => new KasturiStudioSidebarView(leaf, this));
+    this.registerView(VIEW_TYPE_KASTURI_LIBRARY, (leaf) => new KasturiLibrarySidebarView(leaf, this));
 
     const onChange = () => this.onActiveOrOpen();
     const ws = this.app.workspace;
@@ -97,6 +99,7 @@ class PdfStudioPlugin extends Plugin {
     ws.onLayoutReady(async () => {
       this.ensureMounts();
       await this.ensureSidebarLeaf(Boolean(this.settings.autoOpenDrawer));
+      await this.ensureLibrarySidebarLeaf(false);
       this.refreshSidebars();
     });
   }
@@ -153,11 +156,37 @@ class PdfStudioPlugin extends Plugin {
 
   getSidebarViews() {
     const views = [];
-    const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_KASTURI_SIDEBAR) || [];
-    for (const leaf of leaves) {
-      if (leaf && leaf.view) views.push(leaf.view);
+    for (const viewType of [VIEW_TYPE_KASTURI_SIDEBAR, VIEW_TYPE_KASTURI_LIBRARY]) {
+      const leaves = this.app.workspace.getLeavesOfType(viewType) || [];
+      for (const leaf of leaves) {
+        if (leaf && leaf.view) views.push(leaf.view);
+      }
     }
     return views;
+  }
+
+  async ensureLibrarySidebarLeaf(reveal = false) {
+    const ws = this.app.workspace;
+    let leaf = (ws.getLeavesOfType(VIEW_TYPE_KASTURI_LIBRARY) || [])[0] || null;
+    if (!leaf && typeof ws.getRightLeaf === "function") {
+      leaf = ws.getRightLeaf(false);
+      if (leaf && typeof leaf.setViewState === "function") {
+        await leaf.setViewState({ type: VIEW_TYPE_KASTURI_LIBRARY, active: Boolean(reveal) });
+      }
+    }
+    if (leaf && reveal && typeof ws.revealLeaf === "function") {
+      await ws.revealLeaf(leaf);
+    }
+    return leaf;
+  }
+
+  async openLibrarySidebar() {
+    const leaf = await this.ensureLibrarySidebarLeaf(true);
+    if (leaf && leaf.view && typeof leaf.view.refresh === "function") {
+      leaf.view.refresh();
+      return true;
+    }
+    return this.openSidebarTab("library");
   }
 
   async ensureSidebarLeaf(reveal = false) {
@@ -356,6 +385,16 @@ class PdfStudioPlugin extends Plugin {
       callback: () => void this.openSidebarTab("tools")
     });
     this.addCommand({
+      id: "open-library-sidebar",
+      name: "Kasturi Library: Open permanent Library right sidebar",
+      callback: () => void this.openLibrarySidebar()
+    });
+    this.addCommand({
+      id: "open-library-dashboard",
+      name: "Kasturi Library: Open Library Dashboard",
+      callback: () => void this.app.workspace.openLinkText("Library/Library Dashboard.md", "", "tab")
+    });
+    this.addCommand({
       id: "highlight-selection",
       name: "Highlight selected PDF text",
       checkCallback: withPdf((m) => this.applyAction(m, "highlight"))
@@ -519,6 +558,16 @@ class PdfStudioPlugin extends Plugin {
       },
       [h("span", { text: this.settings.paperMode === "default" ? "Paper" : this.settings.paperMode })]
     );
+    m.ui.tbLibraryBtn = h(
+      "button",
+      {
+        cls: "pdf-studio-tb-btn",
+        label: "Open Kasturi Library sidebar",
+        title: "Open Permanent Library Sidebar",
+        onClick: () => void this.openLibrarySidebar()
+      },
+      [createIconEl("book", 13), h("span", { text: "Library" })]
+    );
     m.ui.tbStudioBtn = h(
       "button",
       {
@@ -530,7 +579,7 @@ class PdfStudioPlugin extends Plugin {
       [createIconEl("sidebar", 13), h("span", { text: "Studio" })]
     );
 
-    m.ui.tbStrip = h("div", { cls: "pdf-studio-tb-strip" }, [m.ui.tbColorDot, m.ui.tbPaperBtn, m.ui.tbStudioBtn]);
+    m.ui.tbStrip = h("div", { cls: "pdf-studio-tb-strip" }, [m.ui.tbColorDot, m.ui.tbPaperBtn, m.ui.tbLibraryBtn, m.ui.tbStudioBtn]);
     toolbarHost.appendChild(m.ui.tbStrip);
   }
 
