@@ -506,14 +506,15 @@ export class ShareableStudioModal extends Modal {
     const { contentEl } = this;
     contentEl.empty();
     contentEl.addClass("pdf-studio-share-modal");
+    if (this.modalEl && this.modalEl.classList) this.modalEl.classList.add("kasturi-wide-modal");
 
     const head = contentEl.createDiv({ cls: "pdf-studio-share-head" });
     head.createEl("h2", { text: "Kasturi Shareable & GitHub Profile Studio" });
-    head.createDiv({ cls: "pdf-studio-share-sub", text: "Export high-res PNG flex cards or SVG + Markdown widgets for your GitHub profile README.md." });
+    head.createDiv({ cls: "pdf-studio-share-sub", text: "Export high-res PNG share cards or SVG + Markdown widgets for your GitHub profile README.md." });
 
     const controls = contentEl.createDiv({ cls: "pdf-studio-share-controls" });
     const modeSel = controls.createEl("select", { cls: "pdf-studio-share-select" });
-    for (const [k, v] of [["reading", "Reading Wrapped"], ["workspace", "Workspace & Code Flex"], ["dual", "Dual Reading × Build"]]) {
+    for (const [k, v] of [["reading", "Reading Wrapped"], ["workspace", "Workspace & Engineering"], ["dual", "Dual Reading × Build"]]) {
       const o = modeSel.createEl("option", { value: k, text: v });
       if (k === this.mode) o.selected = true;
     }

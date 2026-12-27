@@ -1630,7 +1630,7 @@ class PdfStudioSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Shareables export folder")
-      .setDesc("Vault folder for exported PNG flex cards and GitHub Profile README SVG cards.")
+      .setDesc("Vault folder for exported PNG share cards and GitHub Profile README SVG cards.")
       .addText((tx) =>
         tx.setValue(this.plugin.settings.shareablesFolder || "Attachments/Shareables").onChange((val) => {
           this.plugin.settings.shareablesFolder = normalizeSpace(val).replace(/^\/+|\/+$/g, "") || "Attachments/Shareables";
