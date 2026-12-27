@@ -128,7 +128,7 @@ export class KasturiStudioSidebarView extends ItemView {
     root.empty();
     root.addClass("kasturi-sidebar-root");
 
-    // Top ultra-compact navigation bar
+    // Single Clean Header (Max 36px): ✦ KASTURI STUDIO + [Undo] [Redo] [Flex]
     this.ui.undoBtn = h("button", {
       cls: "pdf-studio-icon-btn is-small",
       icon: ["undo", 13],
@@ -143,57 +143,24 @@ export class KasturiStudioSidebarView extends ItemView {
       title: "Redo (Ctrl+Y)",
       onClick: () => this.plugin.redo()
     });
-    this.ui.searchBtn = h("button", {
-      cls: "pdf-studio-icon-btn is-small",
-      icon: ["search", 13],
-      label: "Search all highlights",
-      title: "Search All Highlights & @Claims",
-      onClick: () => new HighlightSearchModal(this.app, this.plugin).open()
-    });
-
     this.ui.shareTopBtn = buildCompactFlexButton("Flex", "Open Kasturi Flex Share Studio", () => this.setTab("share"));
 
     const topBar = h("div", { cls: "pdf-studio-sb-topbar" }, [
       h("div", { cls: "pdf-studio-sb-brand" }, [
         createIconEl("sparkles", 13),
-        h("span", { text: "Kasturi" })
+        h("span", { text: "Kasturi Studio" })
       ]),
-      h("div", { cls: "pdf-studio-sb-tools" }, [this.ui.shareTopBtn, this.ui.searchBtn, this.ui.undoBtn, this.ui.redoBtn])
+      h("div", { cls: "pdf-studio-sb-tools" }, [this.ui.undoBtn, this.ui.redoBtn, this.ui.shareTopBtn])
     ]);
 
-    const permanentNav = h("div", { cls: "pdf-studio-sb-quicknav" }, [
-      h("button", {
-        cls: "pdf-studio-btn is-small pdf-studio-sb-nav-library",
-        icon: ["book", 12],
-        text: "Library",
-        title: "Open Library in Right Sidebar",
-        onClick: () => void this.plugin.openLibrarySidebar()
-      }),
-      h("button", {
-        cls: "pdf-studio-btn is-small is-primary pdf-studio-sb-nav-libdash",
-        icon: ["layoutDashboard", 12],
-        text: "Library Dash",
-        title: "Open Library Dashboard.md",
-        onClick: () => void this.app.workspace.openLinkText("Library Dashboard.md", "", "tab")
-      }),
-      h("button", {
-        cls: "pdf-studio-btn is-small pdf-studio-sb-nav-homedash",
-        icon: ["home", 12],
-        text: "Home",
-        title: "Open Dashboard.md",
-        onClick: () => void this.app.workspace.openLinkText("Dashboard.md", "", "tab")
-      })
-    ]);
-
+    // Unified 2-Tab Segmented Bar: Studio | Notes (n)
     const tabsStrip = h("div", { cls: "pdf-studio-tabs pdf-studio-sb-tabs" });
     for (const [id, label] of [
       ["tools", "Studio"],
-      ["notes", "Notes (0)"],
-      ["library", "Library"],
-      ["share", "Flex"]
+      ["notes", "Notes (0)"]
     ]) {
       const btn = h("button", {
-        cls: `pdf-studio-tab${id === "share" ? " is-shareflex" : ""}${this.activeTab === id ? " is-active" : ""}`,
+        cls: `pdf-studio-tab${this.activeTab === id ? " is-active" : ""}`,
         text: label,
         data: { tab: id },
         onClick: () => this.setTab(id)
@@ -202,8 +169,8 @@ export class KasturiStudioSidebarView extends ItemView {
       tabsStrip.appendChild(btn);
     }
 
-    // Active PDF Compact Library Bar
-    this.ui.libDocName = h("div", { cls: "pdf-studio-sb-doc", text: "Open a PDF to annotate" });
+    // Compact Document Status Strip (1 sleek row, <= 32px height)
+    this.ui.libDocName = { textContent: "No active PDF" };
     this.ui.libStatus = h("select", { cls: "pdf-studio-lib-select" });
     for (const st of LIBRARY_STATUSES) {
       const opt = activeDocument.createElement("option");
@@ -216,13 +183,13 @@ export class KasturiStudioSidebarView extends ItemView {
       const path = m && this.plugin.pathOf(m);
       if (path) this.plugin.setLibraryStatus(path, this.ui.libStatus.value);
     });
-    this.ui.libPageLabel = h("span", { cls: "pdf-studio-value", text: "—" });
+    this.ui.libPageLabel = h("span", { cls: "pdf-studio-doc-page", text: "Vault Ready" });
     this.ui.libProgressFill = h("div", { cls: "pdf-studio-lib-fill" });
-    this.ui.libTimeLabel = h("span", { cls: "pdf-studio-label", text: "0m" });
+    this.ui.libTimeLabel = { textContent: "" };
     this.ui.libNoteBtn = h("button", {
-      cls: "pdf-studio-btn is-small",
-      icon: ["book", 12],
-      text: "Note",
+      cls: "pdf-studio-icon-btn is-small pdf-studio-doc-note-btn",
+      icon: ["book", 13],
+      label: "Open Note",
       title: "Open Companion Markdown Note",
       onClick: () => {
         const m = this.plugin.activeMount();
@@ -232,31 +199,28 @@ export class KasturiStudioSidebarView extends ItemView {
       }
     });
 
-    this.ui.libCard = h("div", { cls: "pdf-studio-lib-card" }, [
-      this.ui.libDocName,
-      h("div", { cls: "pdf-studio-lib-row" }, [this.ui.libStatus, this.ui.libPageLabel]),
-      h("div", { cls: "pdf-studio-lib-track" }, [this.ui.libProgressFill]),
-      h("div", { cls: "pdf-studio-lib-row" }, [this.ui.libTimeLabel, this.ui.libNoteBtn])
+    this.ui.libCard = h("div", { cls: "pdf-studio-doc-strip" }, [
+      this.ui.libStatus,
+      this.ui.libPageLabel,
+      this.ui.libNoteBtn,
+      h("div", { cls: "pdf-studio-doc-track" }, [this.ui.libProgressFill])
     ]);
 
     // Pane 1: Studio Tools
     const toolsPane = this.buildToolsPane();
     // Pane 2: Notes & Deliverables
     const notesPane = this.buildNotesPane();
-    // Pane 3: Compact Vault Library
-    const libraryPane = this.buildLibraryPane();
-    // Pane 4: Inline Social Shareables & GitHub README
+    // Hidden Share Pane (opened cleanly via Header Flex button or Dashboard Flex calls)
     const sharePane = this.buildSharePane();
 
-    this.panes = { tools: toolsPane, notes: notesPane, library: libraryPane, share: sharePane };
-    const bodyWrap = h("div", { cls: "pdf-studio-sb-body" }, [toolsPane, notesPane, libraryPane, sharePane]);
+    this.panes = { tools: toolsPane, notes: notesPane, share: sharePane };
+    const bodyWrap = h("div", { cls: "pdf-studio-sb-body" }, [toolsPane, notesPane, sharePane]);
 
     root.appendChild(topBar);
-    root.appendChild(permanentNav);
     root.appendChild(tabsStrip);
     root.appendChild(this.ui.libCard);
     root.appendChild(bodyWrap);
-    this.setTab(this.activeTab);
+    this.setTab(this.activeTab === "library" ? "tools" : this.activeTab);
   }
 
   buildToolsPane() {
@@ -354,8 +318,10 @@ export class KasturiStudioSidebarView extends ItemView {
 
     return h("div", { cls: "pdf-studio-pane", data: { pane: "tools" } }, [
       h("div", { cls: "pdf-studio-section" }, [h("div", { cls: "pdf-studio-label", text: "Mode" }), modeBar]),
-      h("div", { cls: "pdf-studio-quick" }, [h("span", { cls: "pdf-studio-label", text: "Recent" }), this.ui.recent]),
-      h("div", { cls: "pdf-studio-section" }, [h("div", { cls: "pdf-studio-label", text: "Highlight Ink" }), palette]),
+      h("div", { cls: "pdf-studio-section" }, [
+        h("div", { cls: "pdf-studio-label pdf-studio-label-row" }, [h("span", { text: "Highlight Ink" }), this.ui.recent]),
+        palette
+      ]),
       h("div", { cls: "pdf-studio-section" }, [
         h("div", { cls: "pdf-studio-label pdf-studio-label-row" }, [h("span", { text: "Opacity" }), this.ui.opacityValue]),
         this.ui.opacity
@@ -577,7 +543,14 @@ export class KasturiStudioSidebarView extends ItemView {
       }
     });
 
+    const backStudioBtn = h("button", {
+      cls: "pdf-studio-btn is-small",
+      text: "← Studio",
+      onClick: () => this.setTab("tools")
+    });
+
     return h("div", { cls: "pdf-studio-pane", data: { pane: "share" } }, [
+      h("div", { cls: "pdf-studio-label-row" }, [backStudioBtn, h("span", { cls: "pdf-studio-label", text: "Kasturi Flex Studio" })]),
       h("div", { cls: "pdf-studio-sb-share-grid" }, [modeSel, themeSel, ratioSel, popoutBtn]),
       handleIn,
       this.ui.shareCanvas,
@@ -595,19 +568,17 @@ export class KasturiStudioSidebarView extends ItemView {
 
     if (path) {
       const entry = ensureLibraryEntry(this.plugin, path, (m.viewer && m.viewer.pagesCount) || 0);
-      this.ui.libDocName.textContent = entry.title || path.split("/").pop();
+      this.ui.libCard.title = `${entry.title || path.split("/").pop()} (${Math.round(entry.readingTimeMinutes || 0)}m read)`;
       if (this.ui.libStatus.value !== entry.status) this.ui.libStatus.value = entry.status;
       const cur = entry.currentPage || 1;
       const total = entry.totalPages || 0;
       const pct = entry.status === "completed" ? 100 : total > 0 ? Math.min(100, Math.round((cur / total) * 100)) : 0;
-      this.ui.libPageLabel.textContent = total > 0 ? `p.${cur}/${total} (${pct}%)` : `p.${cur}`;
+      this.ui.libPageLabel.textContent = total > 0 ? `p. ${cur} / ${total}` : `p. ${cur}`;
       this.ui.libProgressFill.style.width = `${pct}%`;
-      this.ui.libTimeLabel.textContent = `${Math.round(entry.readingTimeMinutes || 0)}m read`;
     } else {
-      this.ui.libDocName.textContent = "No active PDF — Vault Mode";
-      this.ui.libPageLabel.textContent = "Ready";
+      this.ui.libCard.title = "Vault Mode — open a PDF to track reading progress";
+      this.ui.libPageLabel.textContent = "Vault Mode";
       this.ui.libProgressFill.style.width = "0%";
-      this.ui.libTimeLabel.textContent = "Kasturi OS";
     }
 
     for (const [mode, btn] of Object.entries(this.ui.modeBtns || {})) {
@@ -950,44 +921,20 @@ export class KasturiLibrarySidebarView extends ItemView {
     const topBar = h("div", { cls: "pdf-studio-sb-topbar" }, [
       h("div", { cls: "pdf-studio-sb-brand" }, [
         createIconEl("book", 13),
-        h("span", { text: "Library" })
+        h("span", { text: "Kasturi Library" })
       ]),
       h("div", { cls: "pdf-studio-sb-tools" }, [
-        buildCompactFlexButton("Flex", "Flex Reading Card & GitHub README", () =>
-          void this.plugin.openSidebarTab("share", { mode: "reading" })
-        ),
         h("button", {
           cls: "pdf-studio-icon-btn is-small",
           icon: ["search", 13],
           label: "Search all highlights",
           title: "Search Highlights & @Claims",
           onClick: () => new HighlightSearchModal(this.app, this.plugin).open()
-        })
+        }),
+        buildCompactFlexButton("Flex", "Flex Reading Card & GitHub README", () =>
+          void this.plugin.openSidebarTab("share", { mode: "reading" })
+        )
       ])
-    ]);
-
-    const permanentNav = h("div", { cls: "pdf-studio-sb-quicknav" }, [
-      h("button", {
-        cls: "pdf-studio-btn is-small is-primary pdf-studio-sb-nav-libdash",
-        icon: ["layoutDashboard", 12],
-        text: "Library Dash",
-        title: "Open Library Dashboard.md",
-        onClick: () => void this.app.workspace.openLinkText("Library Dashboard.md", "", "tab")
-      }),
-      h("button", {
-        cls: "pdf-studio-btn is-small pdf-studio-sb-nav-homedash",
-        icon: ["home", 12],
-        text: "Home",
-        title: "Open Dashboard.md",
-        onClick: () => void this.app.workspace.openLinkText("Dashboard.md", "", "tab")
-      }),
-      h("button", {
-        cls: "pdf-studio-btn is-small",
-        icon: ["sparkles", 12],
-        text: "Studio",
-        title: "Open Kasturi Studio Tools",
-        onClick: () => void this.plugin.openSidebarTab("tools")
-      })
     ]);
 
     this.ui.libKpis = h("div", { cls: "pdf-studio-sb-kpis" });
@@ -996,10 +943,10 @@ export class KasturiLibrarySidebarView extends ItemView {
       h("button", { cls: "pdf-studio-btn is-small", text: "Flashcards", onClick: () => void exportStudyFlashcards(this.plugin) }),
       h("button", { cls: "pdf-studio-btn is-small", text: "Bib", onClick: () => void exportAnnotatedBibliography(this.plugin) }),
       h("button", {
-        cls: "pdf-studio-btn is-small",
-        text: "Tracker",
-        title: "Open Library/Library Tracker.base",
-        onClick: () => void this.app.workspace.openLinkText("Library/Library Tracker.base", "", "tab")
+        cls: "pdf-studio-btn is-small is-primary",
+        text: "Dashboard",
+        title: "Open Library Dashboard.md",
+        onClick: () => void this.app.workspace.openLinkText("Library Dashboard.md", "", "tab")
       })
     ]);
 
@@ -1012,7 +959,7 @@ export class KasturiLibrarySidebarView extends ItemView {
     });
 
     const scanBtn = h("button", {
-      cls: "pdf-studio-btn is-small is-primary",
+      cls: "pdf-studio-btn is-small",
       text: "Index",
       title: "Scan & index all vault PDFs",
       onClick: async () => {
@@ -1024,7 +971,6 @@ export class KasturiLibrarySidebarView extends ItemView {
 
     this.ui.libraryList = h("div", { cls: "pdf-studio-sb-lib-list" });
     root.appendChild(topBar);
-    root.appendChild(permanentNav);
     root.appendChild(this.ui.libKpis);
     root.appendChild(delivRow);
     root.appendChild(h("div", { cls: "pdf-studio-row" }, [this.ui.libSearch, scanBtn]));

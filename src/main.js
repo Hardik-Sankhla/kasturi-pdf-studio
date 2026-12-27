@@ -78,6 +78,7 @@ class PdfStudioPlugin extends Plugin {
     this._lastUpAt = 0;
     this._lastUpTarget = null;
     this._lastUpType = "";
+    this._feObservers = new WeakMap();
 
     this.registerView(VIEW_TYPE_KASTURI_SIDEBAR, (leaf) => new KasturiStudioSidebarView(leaf, this));
     this.registerView(VIEW_TYPE_KASTURI_LIBRARY, (leaf) => new KasturiLibrarySidebarView(leaf, this));
@@ -122,10 +123,8 @@ class PdfStudioPlugin extends Plugin {
   syncFileExplorerOrder() {
     const ws = this.app && this.app.workspace;
     if (!ws || typeof ws.getLeavesOfType !== "function") return;
-    const leaves = ws.getLeavesOfType("file-explorer") || [];
-    for (const leaf of leaves) {
-      const container = leaf && leaf.view && leaf.view.containerEl;
-      if (!container || typeof container.querySelectorAll !== "function") continue;
+    const stampContainer = (container) => {
+      if (!container || typeof container.querySelectorAll !== "function") return;
       const items = container.querySelectorAll(".tree-item-self[data-path]");
       for (const selfEl of items) {
         const treeItem = selfEl.closest ? selfEl.closest(".tree-item") : selfEl.parentElement;
@@ -134,6 +133,18 @@ class PdfStudioPlugin extends Plugin {
             treeItem.setAttribute("data-kpath", selfEl.dataset.path);
           }
         }
+      }
+    };
+    const leaves = ws.getLeavesOfType("file-explorer") || [];
+    for (const leaf of leaves) {
+      const container = leaf && leaf.view && leaf.view.containerEl;
+      if (!container) continue;
+      stampContainer(container);
+      const navRoot = container.querySelector(".nav-files-container") || container;
+      if (navRoot && typeof MutationObserver === "function" && this._feObservers && !this._feObservers.has(navRoot)) {
+        const obs = new MutationObserver(() => stampContainer(container));
+        obs.observe(navRoot, { childList: true, subtree: true });
+        this._feObservers.set(navRoot, obs);
       }
     }
   }
@@ -221,7 +232,7 @@ class PdfStudioPlugin extends Plugin {
       leaf.view.refresh();
       return true;
     }
-    return this.openSidebarTab("library");
+    return false;
   }
 
   async ensureSidebarLeaf(reveal = false) {
