@@ -181,7 +181,7 @@ export async function exportSynthesisMatrix(plugin, opts = {}) {
   const { markdown, count } = buildSynthesisMatrixMarkdown(plugin, opts);
   const path = await writeDeliverableFile(plugin, "Literature Synthesis Matrix.md", markdown);
   if (opts.open !== false && plugin.app.workspace.openLinkText) {
-    await plugin.app.workspace.openLinkText(path, "", "split");
+    await plugin.app.workspace.openLinkText(path, "", "tab");
   }
   new Notice(`Exported Literature Synthesis Matrix (${count} source(s)) → ${path}`);
   return { path, count, markdown };
@@ -250,7 +250,7 @@ export async function exportStudyFlashcards(plugin, opts = {}) {
   const { markdown, count } = buildStudyFlashcardsMarkdown(plugin, opts);
   const path = await writeDeliverableFile(plugin, "Study Flashcards Pack.md", markdown);
   if (opts.open !== false && plugin.app.workspace.openLinkText) {
-    await plugin.app.workspace.openLinkText(path, "", "split");
+    await plugin.app.workspace.openLinkText(path, "", "tab");
   }
   new Notice(`Exported Study Flashcards (${count} card(s)) → ${path}`);
   return { path, count, markdown };
@@ -304,7 +304,7 @@ export async function exportAnnotatedBibliography(plugin, opts = {}) {
   const { markdown, count } = buildAnnotatedBibliographyMarkdown(plugin, opts);
   const path = await writeDeliverableFile(plugin, "Annotated Bibliography Dossier.md", markdown);
   if (opts.open !== false && plugin.app.workspace.openLinkText) {
-    await plugin.app.workspace.openLinkText(path, "", "split");
+    await plugin.app.workspace.openLinkText(path, "", "tab");
   }
   new Notice(`Exported Annotated Bibliography (${count} citation(s)) → ${path}`);
   return { path, count, markdown };

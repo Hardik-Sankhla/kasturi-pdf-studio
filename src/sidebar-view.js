@@ -358,7 +358,8 @@ export class KasturiStudioSidebarView extends ItemView {
 
     const scanBtn = h("button", {
       cls: "pdf-studio-btn is-small is-primary",
-      text: "Index Vault PDFs",
+      text: "Index",
+      title: "Scan & index all vault PDFs",
       onClick: async () => {
         const n = await scanVaultPdfs(this.plugin);
         new Notice(n > 0 ? `Indexed ${n} new PDF(s)` : "All PDFs already indexed");
@@ -366,8 +367,23 @@ export class KasturiStudioSidebarView extends ItemView {
       }
     });
 
+    this.ui.libKpis = h("div", { cls: "pdf-studio-sb-kpis" });
+    const delivRow = h("div", { cls: "pdf-studio-deliverables-bar" }, [
+      h("button", { cls: "pdf-studio-btn is-small", text: "Matrix", onClick: () => void exportSynthesisMatrix(this.plugin) }),
+      h("button", { cls: "pdf-studio-btn is-small", text: "Flashcards", onClick: () => void exportStudyFlashcards(this.plugin) }),
+      h("button", { cls: "pdf-studio-btn is-small", text: "Bib", onClick: () => void exportAnnotatedBibliography(this.plugin) }),
+      h("button", {
+        cls: "pdf-studio-btn is-small",
+        text: "Full",
+        title: "Open Library Dashboard tab",
+        onClick: () => void this.app.workspace.openLinkText("Library/Library Dashboard.md", "", "tab")
+      })
+    ]);
+
     this.ui.libraryList = h("div", { cls: "pdf-studio-sb-lib-list" });
     return h("div", { cls: "pdf-studio-pane", data: { pane: "library" } }, [
+      this.ui.libKpis,
+      delivRow,
       h("div", { cls: "pdf-studio-row" }, [this.ui.libSearch, scanBtn]),
       this.ui.libraryList
     ]);
@@ -769,11 +785,28 @@ export class KasturiStudioSidebarView extends ItemView {
           totalPages: 0,
           percentComplete: 0,
           annotationsCount: 0,
+          readingTimeMinutes: 0,
           lastReadAt: f.stat?.mtime || 0
         });
       }
     }
-    let items = Array.from(byPath.values());
+    const allItems = Array.from(byPath.values());
+
+    if (this.ui.libKpis) {
+      const readingCnt = allItems.filter((i) => i.status === "reading").length;
+      const totalMarks = allItems.reduce((s, i) => s + (i.annotationsCount || 0), 0);
+      const totalMins = Math.round(allItems.reduce((s, i) => s + (i.readingTimeMinutes || 0), 0));
+      const tracked = allItems.filter((i) => i.totalPages > 0 || i.percentComplete > 0);
+      const avgPct = tracked.length ? Math.round(tracked.reduce((s, i) => s + i.percentComplete, 0) / tracked.length) : 0;
+      this.ui.libKpis.replaceChildren(
+        h("div", { cls: "pdf-studio-sb-kpi" }, [h("span", { cls: "pdf-studio-label", text: "Reading" }), h("span", { cls: "pdf-studio-value", text: `${readingCnt}/${allItems.length}` })]),
+        h("div", { cls: "pdf-studio-sb-kpi" }, [h("span", { cls: "pdf-studio-label", text: "Progress" }), h("span", { cls: "pdf-studio-value", text: `${avgPct}%` })]),
+        h("div", { cls: "pdf-studio-sb-kpi" }, [h("span", { cls: "pdf-studio-label", text: "Marks" }), h("span", { cls: "pdf-studio-value", text: String(totalMarks) })]),
+        h("div", { cls: "pdf-studio-sb-kpi" }, [h("span", { cls: "pdf-studio-label", text: "Study" }), h("span", { cls: "pdf-studio-value", text: `${totalMins}m` })])
+      );
+    }
+
+    let items = allItems;
     if (this.librarySearch) {
       items = items.filter((i) => `${i.title} ${i.author || ""} ${i.path}`.toLowerCase().includes(this.librarySearch));
     }
@@ -796,11 +829,18 @@ export class KasturiStudioSidebarView extends ItemView {
         ]),
         h("div", { cls: "pdf-studio-sb-lib-foot" }, [
           h("span", { cls: "pdf-studio-label", text: `p.${it.currentPage}${it.totalPages ? "/" + it.totalPages : ""} · ${it.annotationsCount} marks` }),
-          h("button", {
-            cls: "pdf-studio-btn is-small is-primary",
-            text: it.currentPage > 1 ? `p.${it.currentPage}` : "Open",
-            onClick: () => void this.plugin.openPdfAtPage(it.path, it.currentPage || 1)
-          })
+          h("div", { cls: "pdf-studio-row" }, [
+            h("button", {
+              cls: "pdf-studio-btn is-small",
+              text: "Note",
+              onClick: () => void this.plugin.openCompanionNote(it.path)
+            }),
+            h("button", {
+              cls: "pdf-studio-btn is-small is-primary",
+              text: it.currentPage > 1 ? `p.${it.currentPage}` : "Open",
+              onClick: () => void this.plugin.openPdfAtPage(it.path, it.currentPage || 1)
+            })
+          ])
         ])
       ]);
       this.ui.libraryList.appendChild(row);

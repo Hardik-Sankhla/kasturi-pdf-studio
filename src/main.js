@@ -80,10 +80,7 @@ class PdfStudioPlugin extends Plugin {
 
     this.registerView(VIEW_TYPE_KASTURI_SIDEBAR, (leaf) => new KasturiStudioSidebarView(leaf, this));
 
-    const onChange = () => {
-      this.ensureMounts();
-      this.refreshSidebars();
-    };
+    const onChange = () => this.onActiveOrOpen();
     const ws = this.app.workspace;
     this.registerEvent(ws.on("layout-change", onChange));
     this.registerEvent(ws.on("active-leaf-change", onChange));
@@ -99,11 +96,19 @@ class PdfStudioPlugin extends Plugin {
     this.registerInterval(window.setInterval(() => tickReadingTime(this), 30000));
     ws.onLayoutReady(async () => {
       this.ensureMounts();
-      if (this.settings.autoOpenDrawer) {
-        await this.ensureSidebarLeaf(false);
-      }
+      await this.ensureSidebarLeaf(Boolean(this.settings.autoOpenDrawer));
       this.refreshSidebars();
     });
+  }
+
+  onActiveOrOpen() {
+    this.ensureMounts();
+    const leaf = this.app.workspace.activeLeaf;
+    const isPdf = leaf && leaf.view && leaf.view.file && leaf.view.file.extension === "pdf";
+    if (isPdf && this.settings.autoOpenDrawer) {
+      void this.ensureSidebarLeaf(true);
+    }
+    this.refreshSidebars();
   }
 
   hookDocument(doc) {
@@ -245,7 +250,7 @@ class PdfStudioPlugin extends Plugin {
   async openCompanionNote(path) {
     if (!path) return null;
     const target = await syncCompanionNote(this, path);
-    if (target) await this.app.workspace.openLinkText(target, "", "split");
+    if (target) await this.app.workspace.openLinkText(target, "", "tab");
     return target;
   }
 
