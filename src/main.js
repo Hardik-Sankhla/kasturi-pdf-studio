@@ -87,25 +87,60 @@ class PdfStudioPlugin extends Plugin {
     this.registerEvent(ws.on("layout-change", onChange));
     this.registerEvent(ws.on("active-leaf-change", onChange));
     this.registerEvent(ws.on("file-open", onChange));
-    this.registerEvent(this.app.vault.on("rename", (file, oldPath) => this.onRename(file, oldPath)));
-    this.registerEvent(this.app.vault.on("delete", (file) => this.onDelete(file)));
+    this.registerEvent(this.app.vault.on("create", () => this.syncFileExplorerOrder()));
+    this.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
+      this.onRename(file, oldPath);
+      this.syncFileExplorerOrder();
+    }));
+    this.registerEvent(this.app.vault.on("delete", (file) => {
+      this.onDelete(file);
+      this.syncFileExplorerOrder();
+    }));
     this.registerEvent(this.app.metadataCache.on("changed", (file) => handleMetadataChanged(this, file)));
     this.hookDocument(activeDocument);
     this.registerCommands();
     this.addSettingTab(new PdfStudioSettingTab(this.app, this));
 
-    this.registerInterval(window.setInterval(() => this.ensureMounts(), 1000));
+    this.registerInterval(window.setInterval(() => {
+      this.ensureMounts();
+      this.syncFileExplorerOrder();
+    }, 1000));
     this.registerInterval(window.setInterval(() => tickReadingTime(this), 30000));
     ws.onLayoutReady(async () => {
       this.ensureMounts();
+      this.syncFileExplorerOrder();
       await this.ensureSidebarLeaf(Boolean(this.settings.autoOpenDrawer));
       await this.ensureLibrarySidebarLeaf(false);
       this.refreshSidebars();
     });
   }
 
+  /**
+   * Stamp root File Explorer `.tree-item` wrappers with `data-kpath` so Kasturi CSS
+   * can order core folders (`Library`, `Daily Logs`, etc.) without `:has()` or folder renames.
+   */
+  syncFileExplorerOrder() {
+    const ws = this.app && this.app.workspace;
+    if (!ws || typeof ws.getLeavesOfType !== "function") return;
+    const leaves = ws.getLeavesOfType("file-explorer") || [];
+    for (const leaf of leaves) {
+      const container = leaf && leaf.view && leaf.view.containerEl;
+      if (!container || typeof container.querySelectorAll !== "function") continue;
+      const items = container.querySelectorAll(".tree-item-self[data-path]");
+      for (const selfEl of items) {
+        const treeItem = selfEl.closest ? selfEl.closest(".tree-item") : selfEl.parentElement;
+        if (treeItem && selfEl.dataset && selfEl.dataset.path) {
+          if (treeItem.getAttribute("data-kpath") !== selfEl.dataset.path) {
+            treeItem.setAttribute("data-kpath", selfEl.dataset.path);
+          }
+        }
+      }
+    }
+  }
+
   onActiveOrOpen() {
     this.ensureMounts();
+    this.syncFileExplorerOrder();
     const leaf = this.app.workspace.activeLeaf;
     const isPdf = leaf && leaf.view && leaf.view.file && leaf.view.file.extension === "pdf";
     if (isPdf && this.settings.autoOpenDrawer) {
@@ -217,11 +252,12 @@ class PdfStudioPlugin extends Plugin {
   }
 
   editInSidebar(path, id) {
-    const views = this.getSidebarViews();
-    if (!views.length) return false;
-    const view = views[0];
-    if (typeof this.app.workspace.revealLeaf === "function") {
-      void this.app.workspace.revealLeaf(view.leaf);
+    const ws = this.app && this.app.workspace;
+    const leaves = (ws && typeof ws.getLeavesOfType === "function" && ws.getLeavesOfType(VIEW_TYPE_KASTURI_SIDEBAR)) || [];
+    const view = leaves[0] && leaves[0].view;
+    if (!view || typeof view.beginEdit !== "function") return false;
+    if (typeof ws.revealLeaf === "function") {
+      void ws.revealLeaf(leaves[0]);
     }
     view.beginEdit(path, id);
     return true;

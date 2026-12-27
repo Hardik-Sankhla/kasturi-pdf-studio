@@ -40,6 +40,29 @@ import {
 } from "./shareables.js";
 import { ensureParentFolder } from "./library-sync.js";
 
+/* From Uiverse.io by yaroslavas2001 - https://uiverse.io/yaroslavas2001/lovely-fox-50 (MIT) */
+function buildCompactFlexButton(label, title, onClick) {
+  const btn = h(
+    "button",
+    { cls: "kasturi-flex-btn is-compact", title, label, onClick },
+    [
+      h("div", { cls: "kasturi-flex-wrap" }, [
+        h("span", { cls: "kasturi-flex-text", text: label }),
+        ...[1, 2, 3, 4, 5, 6].map((i) =>
+          h("div", { cls: `kasturi-flex-flower kf-${i}` }, [
+            h("div", { cls: "kasturi-flex-petal p1" }),
+            h("div", { cls: "kasturi-flex-petal p2" }),
+            h("div", { cls: "kasturi-flex-petal p3" }),
+            h("div", { cls: "kasturi-flex-petal p4" })
+          ])
+        )
+      ])
+    ]
+  );
+  btn.type = "button";
+  return btn;
+}
+
 export class KasturiStudioSidebarView extends ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -128,33 +151,14 @@ export class KasturiStudioSidebarView extends ItemView {
       onClick: () => new HighlightSearchModal(this.app, this.plugin).open()
     });
 
-    /* From Uiverse.io by yaroslavas2001 - https://uiverse.io/yaroslavas2001/lovely-fox-50 (MIT) */
-    const mkFlexBtn = (label, onClick) => h(
-      "button",
-      { cls: "kasturi-flex-btn is-compact", title: "Open Kasturi Flex Share Studio", onClick },
-      [
-        h("div", { cls: "kasturi-flex-wrap" }, [
-          h("span", { cls: "kasturi-flex-text", text: label }),
-          ...[1, 2, 3, 4, 5, 6].map((i) =>
-            h("div", { cls: `kasturi-flex-flower kf-${i}` }, [
-              h("div", { cls: "kasturi-flex-petal p1" }),
-              h("div", { cls: "kasturi-flex-petal p2" }),
-              h("div", { cls: "kasturi-flex-petal p3" }),
-              h("div", { cls: "kasturi-flex-petal p4" })
-            ])
-          )
-        ])
-      ]
-    );
-
-    this.ui.shareTopBtn = mkFlexBtn("Flex", () => this.setTab("share"));
+    this.ui.shareTopBtn = buildCompactFlexButton("Flex", "Open Kasturi Flex Share Studio", () => this.setTab("share"));
 
     const topBar = h("div", { cls: "pdf-studio-sb-topbar" }, [
       h("div", { cls: "pdf-studio-sb-brand" }, [
         createIconEl("sparkles", 13),
-        h("span", { text: "Kasturi Studio" })
+        h("span", { text: "Kasturi" })
       ]),
-      h("div", { cls: "pdf-studio-row" }, [this.ui.shareTopBtn, this.ui.searchBtn, this.ui.undoBtn, this.ui.redoBtn])
+      h("div", { cls: "pdf-studio-sb-tools" }, [this.ui.shareTopBtn, this.ui.searchBtn, this.ui.undoBtn, this.ui.redoBtn])
     ]);
 
     const permanentNav = h("div", { cls: "pdf-studio-sb-quicknav" }, [
@@ -946,33 +950,19 @@ export class KasturiLibrarySidebarView extends ItemView {
     const topBar = h("div", { cls: "pdf-studio-sb-topbar" }, [
       h("div", { cls: "pdf-studio-sb-brand" }, [
         createIconEl("book", 13),
-        h("span", { text: "Kasturi Library" })
+        h("span", { text: "Library" })
       ]),
-      h("div", { cls: "pdf-studio-row" }, [
+      h("div", { cls: "pdf-studio-sb-tools" }, [
+        buildCompactFlexButton("Flex", "Flex Reading Card & GitHub README", () =>
+          void this.plugin.openSidebarTab("share", { mode: "reading" })
+        ),
         h("button", {
           cls: "pdf-studio-icon-btn is-small",
           icon: ["search", 13],
           label: "Search all highlights",
           title: "Search Highlights & @Claims",
           onClick: () => new HighlightSearchModal(this.app, this.plugin).open()
-        }),
-        h("button", {
-          cls: "kasturi-flex-btn is-compact",
-          title: "Flex Reading Card & GitHub README",
-          onClick: () => void this.plugin.openSidebarTab("share", { mode: "reading" })
-        }, [
-          h("div", { cls: "kasturi-flex-wrap" }, [
-            h("span", { cls: "kasturi-flex-text", text: "Flex" }),
-            ...[1, 2, 3, 4, 5, 6].map((i) =>
-              h("div", { cls: `kasturi-flex-flower kf-${i}` }, [
-                h("div", { cls: "kasturi-flex-petal p1" }),
-                h("div", { cls: "kasturi-flex-petal p2" }),
-                h("div", { cls: "kasturi-flex-petal p3" }),
-                h("div", { cls: "kasturi-flex-petal p4" })
-              ])
-            )
-          ])
-        ])
+        })
       ])
     ]);
 
