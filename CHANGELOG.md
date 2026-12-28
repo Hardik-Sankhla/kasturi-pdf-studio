@@ -7,6 +7,15 @@ This plugin follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.1] — 2026-12-28 *(One-Stop Command Navigator, Live Cursor Glimpse & 1-Click Layout Reset)*
+
+### Added & Fixed
+- **One-Stop Right Sidebar w/ `☰` Architectural Selector &amp; Cursor-Responsive Glimpse (`src/sidebar-view.js`, `styles.css`):** Added a crisp 3-line `☰` menu trigger revealing an uppercase hairline navigator (`HOME`, `LIBRARY`, `KANBAN`, `KASTURI`, `SYSTEMS`, `ENG &amp; CAREER`, `READING &amp; NOTES`, `APPEARANCE`). Hovering any row updates the live Glimpse preview pane instantaneously with real telemetry, clickable shelf/file items, and 1-click **Appearance Studio** controls (`Dusk`, `Midnight`, `Vellum`, `Alabaster`, notebook stationery, ambient petals, and `Open Share Studio`).
+- **Leftmost `↩` Reset Default Layout Ribbon Action (`src/main.js`, `styles.css`):** Added a dedicated curved reset-arrow button (`order: -1`) at the top of the leftmost vertical ribbon, inside sidebar topbars, and in Command Palette (`kasturi-pdf-studio:reset-workspace-layout`) to restore default left (`Files`, `Search`, `Bookmarks`), main (`Dashboard.md`), and right (`Kasturi Studio`, `Library`, native panes) workspace splits in one click.
+- **Lazy PDF Quick-Jump &amp; Notes Deliverables Strip:** Deferred PDF-mode `☰` drawer rendering cleanly so Vault Mode keeps zero duplicate DOM nodes, fixed Active Note `wordCount` / wikilink metadata, and added a compact `Matrix | Cards | Bib` deliverables strip inside the `Notes` tab.
+
+---
+
 ## [1.1.0] — 2026-12-28 *(Offline Reading, Docked Research Studio & Personal Library OS Release)*
 
 ### Added & Redesigned

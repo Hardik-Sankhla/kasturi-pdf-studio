@@ -7,7 +7,7 @@
  * zero-reload PDF overlays, offline reading tracker, two-way fenced Markdown sync,
  * 1-click research deliverable exporters, and inline Social / GitHub Profile shareables.
  */
-import { MarkdownView, Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
+import { MarkdownView, Notice, Plugin, PluginSettingTab, Setting, addIcon } from "obsidian";
 import {
   ANNOTATING_MODES,
   CACHE_TTL_MS,
@@ -102,6 +102,21 @@ class PdfStudioPlugin extends Plugin {
     this.registerEvent(this.app.metadataCache.on("changed", (file) => handleMetadataChanged(this, file)));
     this.hookDocument(activeDocument);
     this.registerCommands();
+    if (typeof addIcon === "function") {
+      addIcon(
+        "kasturi-reset-layout",
+        '<path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+      );
+    }
+    if (typeof this.addRibbonIcon === "function") {
+      const resetEl = this.addRibbonIcon("kasturi-reset-layout", "Reset Kasturi Default Workspace Layout", () => {
+        void this.resetWorkspaceLayout();
+      });
+      if (resetEl && resetEl.addClass) {
+        resetEl.addClass("kasturi-reset-ribbon-btn");
+        resetEl.setAttribute("data-kasturi-reset", "true");
+      }
+    }
     this.addSettingTab(new PdfStudioSettingTab(this.app, this));
 
     this.registerInterval(window.setInterval(() => {
@@ -287,6 +302,338 @@ class PdfStudioPlugin extends Plugin {
     for (const view of this.getSidebarViews()) {
       if (typeof view.refresh === "function") view.refresh();
     }
+  }
+
+  getDefaultWorkspaceLayout() {
+    return {
+      main: {
+        id: "kasturi-main-split",
+        type: "split",
+        direction: "vertical",
+        children: [
+          {
+            id: "kasturi-main-tabs",
+            type: "tabs",
+            children: [
+              {
+                id: "kasturi-main-dashboard",
+                type: "leaf",
+                state: {
+                  type: "markdown",
+                  state: { file: "Dashboard.md", mode: "preview", source: false },
+                  icon: "lucide-file",
+                  title: "Dashboard"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      left: {
+        id: "kasturi-left-split",
+        type: "split",
+        direction: "horizontal",
+        width: 300,
+        collapsed: false,
+        children: [
+          {
+            id: "kasturi-left-tabs",
+            type: "tabs",
+            children: [
+              {
+                id: "kasturi-left-files",
+                type: "leaf",
+                state: {
+                  type: "file-explorer",
+                  state: { sortOrder: "alphabetical", autoReveal: false, showSearch: false, searchQuery: "" },
+                  icon: "lucide-folder-closed",
+                  title: "Files"
+                }
+              },
+              {
+                id: "kasturi-left-search",
+                type: "leaf",
+                state: {
+                  type: "search",
+                  state: { query: "", matchingCase: false, explainSearch: false, collapseAll: false, extraContext: false, sortOrder: "alphabetical" },
+                  icon: "lucide-search",
+                  title: "Search"
+                }
+              },
+              {
+                id: "kasturi-left-bookmarks",
+                type: "leaf",
+                state: {
+                  type: "bookmarks",
+                  state: { showSearch: false, searchQuery: "" },
+                  icon: "lucide-bookmark",
+                  title: "Bookmarks"
+                }
+              }
+            ],
+            currentTab: 0
+          }
+        ]
+      },
+      right: {
+        id: "kasturi-right-split",
+        type: "split",
+        direction: "horizontal",
+        width: 340,
+        collapsed: false,
+        children: [
+          {
+            id: "kasturi-right-tabs",
+            type: "tabs",
+            children: [
+              {
+                id: "kasturi-right-studio",
+                type: "leaf",
+                state: { type: VIEW_TYPE_KASTURI_SIDEBAR, state: {}, icon: "highlighter", title: "Kasturi Studio" }
+              },
+              {
+                id: "kasturi-right-library",
+                type: "leaf",
+                state: { type: VIEW_TYPE_KASTURI_LIBRARY, state: {}, icon: "book-open", title: "Library" }
+              },
+              {
+                id: "kasturi-right-backlinks",
+                type: "leaf",
+                state: {
+                  type: "backlink",
+                  state: { file: "Dashboard.md", collapseAll: false, extraContext: false, sortOrder: "alphabetical", showSearch: false, searchQuery: "", backlinkCollapsed: false, unlinkedCollapsed: true },
+                  icon: "links-coming-in",
+                  title: "Backlinks"
+                }
+              },
+              {
+                id: "kasturi-right-outlinks",
+                type: "leaf",
+                state: {
+                  type: "outgoing-link",
+                  state: { file: "Dashboard.md", linksCollapsed: false, unlinkedCollapsed: true },
+                  icon: "links-going-out",
+                  title: "Outgoing links"
+                }
+              },
+              {
+                id: "kasturi-right-tags",
+                type: "leaf",
+                state: {
+                  type: "tag",
+                  state: { sortOrder: "frequency", useHierarchy: true, showSearch: false, searchQuery: "" },
+                  icon: "lucide-tags",
+                  title: "Tags"
+                }
+              },
+              {
+                id: "kasturi-right-properties",
+                type: "leaf",
+                state: {
+                  type: "all-properties",
+                  state: { sortOrder: "frequency", showSearch: false, searchQuery: "" },
+                  icon: "lucide-archive",
+                  title: "All properties"
+                }
+              },
+              {
+                id: "kasturi-right-outline",
+                type: "leaf",
+                state: {
+                  type: "outline",
+                  state: { file: "Dashboard.md", followCursor: false, showSearch: false, searchQuery: "" },
+                  icon: "lucide-list",
+                  title: "Outline"
+                }
+              }
+            ],
+            currentTab: 0
+          }
+        ]
+      }
+    };
+  }
+
+  async resetWorkspaceLayout() {
+    const ws = this.app && this.app.workspace;
+    if (!ws) return false;
+    try {
+      if (typeof ws.changeLayout === "function") {
+        await ws.changeLayout(this.getDefaultWorkspaceLayout());
+      } else {
+        if (ws.leftSplit && typeof ws.leftSplit.expand === "function") ws.leftSplit.expand();
+        if (ws.rightSplit && typeof ws.rightSplit.expand === "function") ws.rightSplit.expand();
+        const feLeaves = (typeof ws.getLeavesOfType === "function" && ws.getLeavesOfType("file-explorer")) || [];
+        if (!feLeaves.length && typeof ws.getLeftLeaf === "function") {
+          const leftLeaf = ws.getLeftLeaf(false);
+          if (leftLeaf && typeof leftLeaf.setViewState === "function") {
+            await leftLeaf.setViewState({ type: "file-explorer", active: true });
+          }
+        } else if (feLeaves[0] && typeof ws.revealLeaf === "function") {
+          await ws.revealLeaf(feLeaves[0]);
+        }
+        await this.ensureSidebarLeaf(true);
+        await this.ensureLibrarySidebarLeaf(false);
+        if (typeof ws.openLinkText === "function") {
+          await ws.openLinkText("Dashboard.md", "", false);
+        }
+      }
+      this.ensureMounts();
+      this.syncFileExplorerOrder();
+      this.refreshSidebars();
+      new Notice("Restored default Kasturi workspace layout");
+      return true;
+    } catch (e) {
+      new Notice("Could not reset layout cleanly: " + (e?.message || e));
+      return false;
+    }
+  }
+
+  getThemeState() {
+    const doc = typeof activeDocument !== "undefined" ? activeDocument : document;
+    const cl = doc.body.classList;
+    const isLight = cl.contains("theme-light");
+    const flavor = isLight
+      ? cl.contains("kasturi-alabaster") ? "alabaster" : "vellum"
+      : cl.contains("kasturi-midnight") ? "midnight" : "dusk";
+    const paper = cl.contains("kasturi-bg-dots") || cl.contains("kasturi-dots")
+      ? "dots"
+      : cl.contains("kasturi-bg-grid") || cl.contains("kasturi-grid")
+        ? "grid"
+        : cl.contains("kasturi-bg-ruled") || cl.contains("kasturi-ruled")
+          ? "ruled"
+          : "none";
+    return {
+      flavor,
+      paper,
+      petalsOff: cl.contains("kasturi-petals-off")
+    };
+  }
+
+  applyThemeFlavor(flavorId) {
+    const isLight = flavorId === "vellum" || flavorId === "alabaster";
+    const doc = typeof activeDocument !== "undefined" ? activeDocument : document;
+    const cl = doc.body.classList;
+    cl.toggle("theme-dark", !isLight);
+    cl.toggle("theme-light", isLight);
+    cl.toggle("kasturi-midnight", flavorId === "midnight");
+    cl.toggle("kasturi-alabaster", flavorId === "alabaster");
+    try {
+      if (typeof this.app.changeTheme === "function") {
+        this.app.changeTheme(isLight ? "moonstone" : "obsidian");
+      } else if (this.app.vault && typeof this.app.vault.setConfig === "function") {
+        this.app.vault.setConfig("theme", isLight ? "moonstone" : "obsidian");
+      }
+      const ss = this.app.plugins && this.app.plugins.plugins && this.app.plugins.plugins["obsidian-style-settings"];
+      if (ss && ss.settingsManager && typeof ss.settingsManager.setSetting === "function") {
+        ss.settingsManager.setSetting(
+          "kasturi-theme-settings",
+          isLight ? "kasturi-light-flavor" : "kasturi-dark-flavor",
+          `kasturi-${flavorId}`
+        );
+      }
+    } catch (_) {}
+    this.refreshSidebars();
+  }
+
+  applyPaperMode(paperId) {
+    const doc = typeof activeDocument !== "undefined" ? activeDocument : document;
+    const cl = doc.body.classList;
+    cl.remove("kasturi-bg-none", "kasturi-bg-dots", "kasturi-bg-grid", "kasturi-bg-ruled", "kasturi-dots", "kasturi-grid", "kasturi-ruled");
+    const targetCls = paperId === "none" ? "kasturi-bg-none" : `kasturi-bg-${paperId}`;
+    cl.add(targetCls);
+    try {
+      const ss = this.app.plugins && this.app.plugins.plugins && this.app.plugins.plugins["obsidian-style-settings"];
+      if (ss && ss.settingsManager && typeof ss.settingsManager.setSetting === "function") {
+        ss.settingsManager.setSetting("kasturi-theme-settings", "kasturi-notebook-paper", targetCls);
+      }
+    } catch (_) {}
+    this.refreshSidebars();
+  }
+
+  togglePetals() {
+    const doc = typeof activeDocument !== "undefined" ? activeDocument : document;
+    const off = doc.body.classList.toggle("kasturi-petals-off");
+    try {
+      const ss = this.app.plugins && this.app.plugins.plugins && this.app.plugins.plugins["obsidian-style-settings"];
+      if (ss && ss.settingsManager && typeof ss.settingsManager.setSetting === "function") {
+        ss.settingsManager.setSetting("kasturi-theme-settings", "kasturi-petals-off", off);
+      }
+    } catch (_) {}
+    this.refreshSidebars();
+    return off;
+  }
+
+  async openShareModal(mode = "dual") {
+    try {
+      if (this.app && this.app.vault && this.app.vault.adapter && typeof this.app.vault.adapter.read === "function") {
+        const raw = await this.app.vault.adapter.read("Templates/Scripts/shareables/studio.js");
+        if (raw && raw.includes("ksh-overlay")) {
+          const pages = typeof this.app.vault.getMarkdownFiles === "function" ? this.app.vault.getMarkdownFiles() : [];
+          const dvMock = { pages: () => pages.map((f) => ({ file: { path: f.path, name: f.basename, folder: f.parent ? f.parent.path : "", tasks: [] } })) };
+          const openStudio = new Function("app", "dv", "Notice", raw)(this.app, dvMock, Notice);
+          openStudio({ mode });
+          return true;
+        }
+      }
+    } catch (_) {}
+    await this.openShareableModal({ mode, popout: true });
+    return true;
+  }
+
+  getQuickTelemetry() {
+    const files = (this.app && this.app.vault && typeof this.app.vault.getFiles === "function" && this.app.vault.getFiles()) || [];
+    const mdFiles = files.filter((f) => String(f.extension || "").toLowerCase() === "md");
+    const pdfFiles = files.filter((f) => String(f.extension || "").toLowerCase() === "pdf");
+    const mc = this.app && this.app.metadataCache;
+    let tasksDone = 0;
+    let tasksOpen = 0;
+    const openInboxTasks = [];
+    const kasturiTasks = [];
+    let mlCount = 0;
+    let engCount = 0;
+    let careerCount = 0;
+    let kasturiCount = 0;
+
+    for (const f of mdFiles) {
+      const p = String(f.path || "");
+      if (p.startsWith("ML Systems/")) mlCount++;
+      else if (p.startsWith("Engineering & Study/")) engCount++;
+      else if (p.startsWith("Career & Jobs/")) careerCount++;
+      else if (p.startsWith("Projects/Kasturi/")) kasturiCount++;
+
+      const cache = mc && typeof mc.getFileCache === "function" ? mc.getFileCache(f) : null;
+      const list = (cache && cache.listItems) || [];
+      for (const li of list) {
+        if (li.task === undefined) continue;
+        if (String(li.task).toLowerCase() === "x") tasksDone++;
+        else tasksOpen++;
+      }
+    }
+    const libItems = getLibrarySummary(this);
+    const activeLib = libItems.filter((i) => i.status === "reading").length;
+    const trackedLib = libItems.filter((i) => i.totalPages > 0 || i.percentComplete > 0);
+    const avgPct = trackedLib.length ? Math.round(trackedLib.reduce((s, i) => s + i.percentComplete, 0) / trackedLib.length) : 0;
+    const totalMarks = Object.values(this.store.annotations || {}).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
+    const totalTasks = tasksDone + tasksOpen;
+    const taskPct = totalTasks ? Math.round((tasksDone / totalTasks) * 100) : 0;
+    return {
+      notesCount: mdFiles.length,
+      pdfCount: Math.max(pdfFiles.length, libItems.length),
+      tasksDone,
+      tasksOpen,
+      taskPct,
+      activeLib,
+      avgPct,
+      totalMarks,
+      mlCount,
+      engCount,
+      careerCount,
+      kasturiCount,
+      openInboxTasks,
+      kasturiTasks,
+      recentHighlights: this.getRecentHighlights(3)
+    };
   }
 
   /* ---------------- persistence & library delegation ---------------- */
@@ -562,6 +909,11 @@ class PdfStudioPlugin extends Plugin {
       if (!checking) fn(m);
       return true;
     };
+    this.addCommand({
+      id: "reset-workspace-layout",
+      name: "Kasturi: Reset workspace layout to default",
+      callback: () => void this.resetWorkspaceLayout()
+    });
     this.addCommand({
       id: "toggle-drawer",
       name: "Open Kasturi Studio in right sidebar",
