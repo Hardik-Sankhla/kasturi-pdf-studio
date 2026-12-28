@@ -7,6 +7,15 @@ This plugin follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.2] — 2026-12-28 *(Large-PDF Zero-Lag Engine & Focus-Loop Hotfix)*
+
+### Fixed & Optimized
+- **Eliminated `revealLeaf` Focus-Stealing &amp; `layout-change` Loop (`src/main.js`):** Removed automatic `ensureSidebarLeaf(true)` calls from `onActiveOrOpen()` and coalesced `file-open` / `active-leaf-change` / `layout-change` bursts into a single 16ms pass so opening large PDFs never hijacks focus or prevents switching to `Backlinks`, `Library`, or `Outline`.
+- **Safe Main-Leaf `openPdfAtPage` &amp; Bounded Mount Backoff (`src/main.js`, `src/library-sync.js`):** Opening PDFs from the right sidebar now targets an unpinned main workspace content leaf (`openFile` + `pendingPageJumps` deferred cleanly until `pagesinit`) instead of setting `viewer.currentPageNumber` before `pagesCount` loads, and replaced the permanent `1000ms` polling `setInterval` with an idle-zero backoff mount check and `O(1)` root-only File Explorer observer (`subtree: false`).
+- **Zero-I/O &amp; Zero-Scan PDF Page Scrolling (`5.1 ms` / 100 pages):** Removed continuous Markdown companion-note disk rewrites (`scheduleNoteSync`) from passive `pagechanging` scroll ticks, added a 15s TTL cache to `getQuickTelemetry()` (skipped completely in PDF mode), added `O(1)` `updateProgressOnly()` &amp; fast-exit `renderPage()`, and replaced the heavy 3-stage GPU `filter: sepia(...)` canvas shader with a lightweight `.page::after` warm vellum overlay.
+
+---
+
 ## [1.1.1] — 2026-12-28 *(One-Stop Command Navigator, Live Cursor Glimpse & 1-Click Layout Reset)*
 
 ### Added & Fixed

@@ -1059,6 +1059,27 @@ export class KasturiStudioSidebarView extends ItemView {
     );
   }
 
+  updateProgressOnly(targetPath) {
+    if (!this.ui.pdfPane || this.ui.pdfPane.hidden) return;
+    const mount = this.plugin.activeMount();
+    if (!mount) return;
+    const path = this.plugin.pathOf(mount);
+    if (targetPath && path !== targetPath) return;
+    const entry = this.plugin.ensureLibraryEntry(path, (mount.viewer && mount.viewer.pagesCount) || 0);
+    const activePage = mount.viewer?.currentPageNumber || entry?.currentPage || 1;
+    const totalPages = entry?.totalPages || mount.viewer?.pagesCount || 0;
+    const pct = entry?.status === "completed" ? 100 : totalPages > 0 ? Math.min(100, Math.round((activePage / totalPages) * 100)) : 0;
+    if (this.ui.statusPage) {
+      this.ui.statusPage.textContent = totalPages > 0 ? `Page ${activePage} / ${totalPages} · ${pct}%` : `Page ${activePage}`;
+    }
+    if (this.ui.statusTime) {
+      this.ui.statusTime.textContent = `${Math.round(entry?.readingTimeMinutes || 0)}m`;
+    }
+    if (this.ui.statusFill) {
+      this.ui.statusFill.style.width = `${Math.max(4, pct)}%`;
+    }
+  }
+
   refresh() {
     if (!this.ui.pdfPane) return;
     const mount = this.plugin.activeMount();
@@ -1075,10 +1096,11 @@ export class KasturiStudioSidebarView extends ItemView {
     this.ui.vaultPane.hidden = isPdf;
     this.ui.pdfPane.hidden = !isPdf;
 
-    const telemetry = this.plugin.getQuickTelemetry?.();
-    if (telemetry) this.updateNavTags(telemetry);
-
     if (!isPdf) {
+      if (this.navOpen) {
+        const telemetry = this.plugin.getQuickTelemetry?.();
+        if (telemetry) this.updateNavTags(telemetry);
+      }
       this.syncNavUI();
       this.renderGlimpse();
       return;
@@ -1355,6 +1377,27 @@ export class KasturiLibrarySidebarView extends ItemView {
 
     this.ui = { kpis, list };
     this.contentEl.append(topbar, kpis, search, filterPills, list, footer);
+  }
+
+  updateProgressOnly(targetPath) {
+    if (!this.ui.pdfPane || this.ui.pdfPane.hidden) return;
+    const mount = this.plugin.activeMount();
+    if (!mount) return;
+    const path = this.plugin.pathOf(mount);
+    if (targetPath && path !== targetPath) return;
+    const entry = this.plugin.ensureLibraryEntry(path, (mount.viewer && mount.viewer.pagesCount) || 0);
+    const activePage = mount.viewer?.currentPageNumber || entry?.currentPage || 1;
+    const totalPages = entry?.totalPages || mount.viewer?.pagesCount || 0;
+    const pct = entry?.status === "completed" ? 100 : totalPages > 0 ? Math.min(100, Math.round((activePage / totalPages) * 100)) : 0;
+    if (this.ui.statusPage) {
+      this.ui.statusPage.textContent = totalPages > 0 ? `Page ${activePage} / ${totalPages} · ${pct}%` : `Page ${activePage}`;
+    }
+    if (this.ui.statusTime) {
+      this.ui.statusTime.textContent = `${Math.round(entry?.readingTimeMinutes || 0)}m`;
+    }
+    if (this.ui.statusFill) {
+      this.ui.statusFill.style.width = `${Math.max(4, pct)}%`;
+    }
   }
 
   refresh() {

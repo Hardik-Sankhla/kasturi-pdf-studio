@@ -141,8 +141,10 @@ export function tickReadingTime(plugin) {
   const entry = ensureLibraryEntry(plugin, path, (m.viewer && m.viewer.pagesCount) || 0);
   entry.readingTimeMinutes = Math.round(((entry.readingTimeMinutes || 0) + 0.5) * 10) / 10;
   entry.lastReadAt = Date.now();
-  plugin.scheduleSave();
-  plugin.refreshDrawerLibrary(m);
+  plugin.scheduleSave(2000);
+  if (typeof plugin.updateActivePdfProgress === "function") {
+    plugin.updateActivePdfProgress(path);
+  }
 }
 
 export function handlePagesInit(plugin, m) {
@@ -151,6 +153,18 @@ export function handlePagesInit(plugin, m) {
   const total = (m.viewer && m.viewer.pagesCount) || 0;
   const entry = ensureLibraryEntry(plugin, path, total);
   entry.lastReadAt = Date.now();
+
+  const pendingJump = plugin.pendingPageJumps && plugin.pendingPageJumps.get(path);
+  if (pendingJump && pendingJump > 1) {
+    plugin.pendingPageJumps.delete(path);
+    m.resumedForPath = path;
+    const target = total > 0 ? Math.min(pendingJump, total) : pendingJump;
+    if (!total || target <= total) {
+      m.viewer.currentPageNumber = target;
+    }
+    plugin.scheduleSave(1500);
+    return;
+  }
 
   const state = m.leaf.getViewState ? m.leaf.getViewState().state : null;
   const explicitPage = state && typeof state.page === "number" && state.page > 1 ? state.page : 0;
@@ -169,7 +183,7 @@ export function handlePagesInit(plugin, m) {
   } else {
     m.resumedForPath = path;
   }
-  plugin.scheduleSave();
+  plugin.scheduleSave(1500);
 }
 
 export function handlePageChanging(plugin, m, pageNumber) {
@@ -181,9 +195,10 @@ export function handlePageChanging(plugin, m, pageNumber) {
   entry.currentPage = page;
   entry.lastReadAt = Date.now();
   if (entry.status === "unread" && page > 1) entry.status = "reading";
-  plugin.scheduleSave();
-  scheduleNoteSync(plugin, path);
-  plugin.refreshDrawerLibrary(m);
+  plugin.scheduleSave(2000);
+  if (typeof plugin.updateActivePdfProgress === "function") {
+    plugin.updateActivePdfProgress(path);
+  }
 }
 
 export function buildFencedAnnotations(plugin, path) {

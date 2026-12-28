@@ -81,21 +81,33 @@ class PdfStudioPlugin extends Plugin {
     this._lastUpTarget = null;
     this._lastUpType = "";
     this._feObservers = new WeakMap();
+    this._feObserverList = [];
+    this.pendingPageJumps = new Map();
+    this._telemetryCache = null;
+    this._telemetryAt = 0;
+    this._activeTimer = null;
+    this._mountRetryTimer = null;
+    this._mountRetryStep = 0;
 
     this.registerView(VIEW_TYPE_KASTURI_SIDEBAR, (leaf) => new KasturiStudioSidebarView(leaf, this));
     this.registerView(VIEW_TYPE_KASTURI_LIBRARY, (leaf) => new KasturiLibrarySidebarView(leaf, this));
 
-    const onChange = () => this.onActiveOrOpen();
+    const onChange = () => this.scheduleActiveOrOpen();
     const ws = this.app.workspace;
     this.registerEvent(ws.on("layout-change", onChange));
     this.registerEvent(ws.on("active-leaf-change", onChange));
     this.registerEvent(ws.on("file-open", onChange));
-    this.registerEvent(this.app.vault.on("create", () => this.syncFileExplorerOrder()));
+    this.registerEvent(this.app.vault.on("create", () => {
+      this._telemetryCache = null;
+      this.syncFileExplorerOrder();
+    }));
     this.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
+      this._telemetryCache = null;
       this.onRename(file, oldPath);
       this.syncFileExplorerOrder();
     }));
     this.registerEvent(this.app.vault.on("delete", (file) => {
+      this._telemetryCache = null;
       this.onDelete(file);
       this.syncFileExplorerOrder();
     }));
@@ -119,36 +131,31 @@ class PdfStudioPlugin extends Plugin {
     }
     this.addSettingTab(new PdfStudioSettingTab(this.app, this));
 
-    this.registerInterval(window.setInterval(() => {
-      this.ensureMounts();
-      this.syncFileExplorerOrder();
-    }, 1000));
     this.registerInterval(window.setInterval(() => tickReadingTime(this), 30000));
     ws.onLayoutReady(async () => {
       this.ensureMounts();
       this.syncFileExplorerOrder();
-      await this.ensureSidebarLeaf(Boolean(this.settings.autoOpenDrawer));
+      await this.ensureSidebarLeaf(false);
       await this.ensureLibrarySidebarLeaf(false);
       this.refreshSidebars();
     });
   }
 
   /**
-   * Stamp root File Explorer `.tree-item` wrappers with `data-kpath` so Kasturi CSS
-   * can order core folders (`Library`, `Daily Logs`, etc.) without `:has()` or folder renames.
+   * Stamp root File Explorer `.tree-item` wrappers with `data-kpath` in O(1) (~18 root items)
+   * without subtree MutationObserver thrashing or CSS `:has()`.
    */
   syncFileExplorerOrder() {
     const ws = this.app && this.app.workspace;
     if (!ws || typeof ws.getLeavesOfType !== "function") return;
-    const stampContainer = (container) => {
-      if (!container || typeof container.querySelectorAll !== "function") return;
-      const items = container.querySelectorAll(".tree-item-self[data-path]");
-      for (const selfEl of items) {
-        const treeItem = selfEl.closest ? selfEl.closest(".tree-item") : selfEl.parentElement;
-        if (treeItem && selfEl.dataset && selfEl.dataset.path) {
-          if (treeItem.getAttribute("data-kpath") !== selfEl.dataset.path) {
-            treeItem.setAttribute("data-kpath", selfEl.dataset.path);
-          }
+    const stampRoot = (rootList) => {
+      if (!rootList || !rootList.children) return;
+      for (const treeItem of rootList.children) {
+        if (!treeItem || !treeItem.classList || !treeItem.classList.contains("tree-item")) continue;
+        const selfEl = treeItem.querySelector(":scope > .tree-item-self[data-path]");
+        const p = selfEl && selfEl.dataset && selfEl.dataset.path;
+        if (p && treeItem.getAttribute("data-kpath") !== p) {
+          treeItem.setAttribute("data-kpath", p);
         }
       }
     };
@@ -156,30 +163,39 @@ class PdfStudioPlugin extends Plugin {
     for (const leaf of leaves) {
       const container = leaf && leaf.view && leaf.view.containerEl;
       if (!container) continue;
-      stampContainer(container);
-      const navRoot = container.querySelector(".nav-files-container") || container;
-      if (navRoot && typeof MutationObserver === "function" && this._feObservers && !this._feObservers.has(navRoot)) {
-        const obs = new MutationObserver(() => stampContainer(container));
-        obs.observe(navRoot, { childList: true, subtree: true });
-        this._feObservers.set(navRoot, obs);
+      const rootList =
+        container.querySelector(".tree-item.mod-root > .nav-folder-children") ||
+        container.querySelector(".nav-files-container > div") ||
+        container;
+      stampRoot(rootList);
+      if (rootList && typeof MutationObserver === "function" && this._feObservers && !this._feObservers.has(rootList)) {
+        const obs = new MutationObserver(() => stampRoot(rootList));
+        obs.observe(rootList, { childList: true });
+        this._feObservers.set(rootList, obs);
+        if (this._feObserverList) this._feObserverList.push(obs);
       }
     }
   }
 
+  scheduleActiveOrOpen() {
+    if (this._activeTimer) return;
+    this._activeTimer = window.setTimeout(() => {
+      this._activeTimer = null;
+      this.onActiveOrOpen();
+    }, 16);
+  }
+
   onActiveOrOpen() {
+    if (this._activeTimer) {
+      window.clearTimeout(this._activeTimer);
+      this._activeTimer = null;
+    }
     this.ensureMounts();
     this.syncFileExplorerOrder();
     const ws = this.app && this.app.workspace;
     const leaf = ws && ws.activeLeaf;
     if (leaf && !this.isSidebarLeaf(leaf)) {
       this.lastMainLeaf = leaf;
-    }
-    const contentLeaf = this.activeContentLeaf();
-    const isPdf = Boolean(
-      contentLeaf && contentLeaf.view && contentLeaf.view.file && contentLeaf.view.file.extension === "pdf"
-    );
-    if (isPdf && this.settings.autoOpenDrawer) {
-      void this.ensureSidebarLeaf(true);
     }
     this.refreshSidebars();
   }
@@ -207,6 +223,24 @@ class PdfStudioPlugin extends Plugin {
   }
 
   onunload() {
+    if (this._activeTimer) {
+      window.clearTimeout(this._activeTimer);
+      this._activeTimer = null;
+    }
+    if (this._mountRetryTimer) {
+      window.clearTimeout(this._mountRetryTimer);
+      this._mountRetryTimer = null;
+    }
+    if (this._feObserverList) {
+      for (const obs of this._feObserverList) {
+        try {
+          obs.disconnect();
+        } catch (_e) {
+          /* ignore */
+        }
+      }
+      this._feObserverList = [];
+    }
     if (this.pulseTimer) {
       window.clearTimeout(this.pulseTimer);
       this.pulseTimer = null;
@@ -301,6 +335,14 @@ class PdfStudioPlugin extends Plugin {
   refreshSidebars() {
     for (const view of this.getSidebarViews()) {
       if (typeof view.refresh === "function") view.refresh();
+    }
+  }
+
+  updateActivePdfProgress(path) {
+    for (const view of this.getSidebarViews()) {
+      if (typeof view.updateProgressOnly === "function") {
+        view.updateProgressOnly(path);
+      }
     }
   }
 
@@ -582,6 +624,13 @@ class PdfStudioPlugin extends Plugin {
   }
 
   getQuickTelemetry() {
+    const now = Date.now();
+    if (this._telemetryCache && now - this._telemetryAt < 15000) {
+      return {
+        ...this._telemetryCache,
+        recentHighlights: this.getRecentHighlights(3)
+      };
+    }
     const files = (this.app && this.app.vault && typeof this.app.vault.getFiles === "function" && this.app.vault.getFiles()) || [];
     const mdFiles = files.filter((f) => String(f.extension || "").toLowerCase() === "md");
     const pdfFiles = files.filter((f) => String(f.extension || "").toLowerCase() === "pdf");
@@ -617,7 +666,7 @@ class PdfStudioPlugin extends Plugin {
     const totalMarks = Object.values(this.store.annotations || {}).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
     const totalTasks = tasksDone + tasksOpen;
     const taskPct = totalTasks ? Math.round((tasksDone / totalTasks) * 100) : 0;
-    return {
+    const result = {
       notesCount: mdFiles.length,
       pdfCount: Math.max(pdfFiles.length, libItems.length),
       tasksDone,
@@ -634,16 +683,19 @@ class PdfStudioPlugin extends Plugin {
       kasturiTasks,
       recentHighlights: this.getRecentHighlights(3)
     };
+    this._telemetryCache = result;
+    this._telemetryAt = now;
+    return result;
   }
 
   /* ---------------- persistence & library delegation ---------------- */
 
-  scheduleSave() {
+  scheduleSave(delayMs = SAVE_DEBOUNCE_MS) {
     if (this.saveTimer) window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = null;
       void this.saveData(this.store);
-    }, SAVE_DEBOUNCE_MS);
+    }, delayMs);
   }
 
   list(path) {
@@ -1015,11 +1067,50 @@ class PdfStudioPlugin extends Plugin {
       new Notice(`File not found: ${path}`);
       return null;
     }
-    await this.app.workspace.openLinkText(pageNumber > 1 ? `${path}#page=${pageNumber}` : path, "", false);
+    const targetPage = Number(pageNumber) > 1 ? Math.round(Number(pageNumber)) : 1;
+    if (targetPage > 1) {
+      this.pendingPageJumps.set(path, targetPage);
+      const entry = this.ensureLibraryEntry(path);
+      if (entry) entry.currentPage = targetPage;
+    }
+
+    const ws = this.app.workspace;
+    const existingPdfLeaf = (ws.getLeavesOfType("pdf") || []).find(
+      (l) => l && l.view && l.view.file && l.view.file.path === path
+    );
+    if (existingPdfLeaf) {
+      if (typeof ws.setActiveLeaf === "function") {
+        ws.setActiveLeaf(existingPdfLeaf, { focus: true });
+      } else if (typeof ws.revealLeaf === "function") {
+        await ws.revealLeaf(existingPdfLeaf);
+      }
+      this.ensureMounts();
+      const existingMount = this.mounts.get(existingPdfLeaf);
+      if (existingMount && existingMount.viewer && targetPage > 1 && (existingMount.viewer.pagesCount || 0) >= targetPage) {
+        this.pendingPageJumps.delete(path);
+        existingMount.viewer.currentPageNumber = targetPage;
+      }
+      return true;
+    }
+
+    let mainLeaf = this.activeContentLeaf();
+    if (!mainLeaf || this.isSidebarLeaf(mainLeaf)) {
+      mainLeaf = typeof ws.getLeaf === "function" ? ws.getLeaf("tab") || ws.getLeaf(false) : null;
+    }
+    if (mainLeaf && typeof mainLeaf.openFile === "function") {
+      await mainLeaf.openFile(
+        file,
+        targetPage > 1 ? { active: true, eState: { subpath: `#page=${targetPage}` } } : { active: true }
+      );
+    } else if (typeof ws.openLinkText === "function") {
+      await ws.openLinkText(targetPage > 1 ? `${path}#page=${targetPage}` : path, "", false);
+    }
+
     this.ensureMounts();
     for (const m of this.mounts.values()) {
-      if (this.pathOf(m) === path && pageNumber > 1 && m.viewer) {
-        m.viewer.currentPageNumber = pageNumber;
+      if (this.pathOf(m) === path && targetPage > 1 && m.viewer && (m.viewer.pagesCount || 0) >= targetPage) {
+        this.pendingPageJumps.delete(path);
+        m.viewer.currentPageNumber = targetPage;
       }
     }
     return true;
@@ -1044,7 +1135,7 @@ class PdfStudioPlugin extends Plugin {
   }
 
   ensureMounts() {
-    const leaves = this.app.workspace.getLeavesOfType("pdf");
+    const leaves = this.app.workspace.getLeavesOfType("pdf") || [];
     const alive = new Set(leaves);
     for (const [leaf, m] of this.mounts) {
       if (!alive.has(leaf)) {
@@ -1052,13 +1143,17 @@ class PdfStudioPlugin extends Plugin {
         this.mounts.delete(leaf);
       }
     }
+    let unmountedCount = 0;
     for (const leaf of leaves) {
       const child = leaf.view && leaf.view.viewer && leaf.view.viewer.child;
       const app = child && child.pdfViewer;
       const viewer = app && app.pdfViewer;
       const eventBus = app && app.eventBus;
       const container = child && child.containerEl && child.containerEl.querySelector(":scope > .pdf-container");
-      if (!viewer || !eventBus || !container) continue;
+      if (!viewer || !eventBus || !container) {
+        unmountedCount++;
+        continue;
+      }
       const existing = this.mounts.get(leaf);
       if (existing && existing.container === container && existing.eventBus === eventBus) {
         continue;
@@ -1066,6 +1161,27 @@ class PdfStudioPlugin extends Plugin {
       if (existing) this.teardown(existing);
       this.mounts.set(leaf, this.mount(leaf, child, app, viewer, eventBus, container));
     }
+    if (unmountedCount > 0) {
+      this.scheduleMountRetry();
+    } else if (this._mountRetryTimer) {
+      window.clearTimeout(this._mountRetryTimer);
+      this._mountRetryTimer = null;
+      this._mountRetryStep = 0;
+    }
+  }
+
+  scheduleMountRetry() {
+    if (this._mountRetryTimer) return;
+    const delays = [70, 180, 420, 900, 1800, 3200];
+    if (this._mountRetryStep >= delays.length) {
+      this._mountRetryStep = 0;
+      return;
+    }
+    const wait = delays[this._mountRetryStep++];
+    this._mountRetryTimer = window.setTimeout(() => {
+      this._mountRetryTimer = null;
+      this.ensureMounts();
+    }, wait);
   }
 
   buildToolbarStrip(m) {
@@ -1249,18 +1365,22 @@ class PdfStudioPlugin extends Plugin {
   }
 
   clearOverlays(m) {
+    m.hasLayers = false;
     if (m.pdfViewerEl) m.pdfViewerEl.querySelectorAll(".pdf-studio-layer").forEach((n) => n.remove());
   }
 
   renderPage(m, pageNumber, div) {
+    const allDocItems = this.peek(this.pathOf(m));
+    if (!allDocItems.length && !m.hasLayers) return;
     const pageEl = div || this.pageDiv(m, pageNumber);
     if (!pageEl) return;
-    const items = this.peek(this.pathOf(m)).filter((a) => a.page === pageNumber);
+    const items = allDocItems.length ? allDocItems.filter((a) => a.page === pageNumber) : [];
     let layer = pageEl.querySelector(":scope > .pdf-studio-layer");
     if (!items.length) {
       if (layer) layer.remove();
       return;
     }
+    m.hasLayers = true;
     if (!layer) layer = h("div", { cls: "pdf-studio-layer" });
     if (layer !== pageEl.lastElementChild) pageEl.appendChild(layer);
     layer.replaceChildren();
