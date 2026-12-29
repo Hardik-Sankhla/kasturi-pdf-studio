@@ -7,6 +7,13 @@ This plugin follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.5] — 2026-12-29 *(PDF Selection Input Fast Path)*
+
+### Fixed & Optimized
+- **Scoped Live Selection Caching (`src/main.js`, `src/selection-cache.mjs`):** Skip full range snapshots on ordinary keyups and only cache keyboard selection changes targeted inside a PDF viewer, avoiding unnecessary selection-tree traversal while typing in sidebar/popover controls.
+
+---
+
 ## [1.1.4] — 2026-12-29 *(Large-Folder `infinityScroll` Cache Invalidation & Portal Showcase Update)*
 
 ### Fixed

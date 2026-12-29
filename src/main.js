@@ -59,6 +59,7 @@ import {
 } from "./deliverables.js";
 import { openShareableStudio } from "./shareables.js";
 import { KasturiLibrarySidebarView, KasturiStudioSidebarView } from "./sidebar-view.js";
+import { shouldCacheLiveSelection } from "./selection-cache.mjs";
 
 class PdfStudioPlugin extends Plugin {
   async onload() {
@@ -333,7 +334,7 @@ class PdfStudioPlugin extends Plugin {
     this.registerDomEvent(doc, "wheel", markActive, { passive: true });
     this.registerDomEvent(doc, "pointerup", (e) => this.onDocumentSelectionUp(e), true);
     this.registerDomEvent(doc, "mouseup", (e) => this.onDocumentSelectionUp(e), true);
-    this.registerDomEvent(doc, "keyup", () => this.cacheLiveSelections());
+    this.registerDomEvent(doc, "keyup", (event) => this.cacheLiveSelections(event));
   }
 
   onunload() {
@@ -1637,9 +1638,11 @@ class PdfStudioPlugin extends Plugin {
     return { text: fullText, pages: out, anchorRect, at: Date.now() };
   }
 
-  cacheLiveSelections() {
+  cacheLiveSelections(event) {
     for (const m of this.mounts.values()) {
-      const snap = this.readSelection(m);
+      const selection = m.container.ownerDocument.getSelection();
+      if (!shouldCacheLiveSelection(event, m.pdfViewerEl, selection)) continue;
+      const snap = this.snapshotRange(m, selection.getRangeAt(0));
       if (snap) m.selectionCache = snap;
     }
   }
