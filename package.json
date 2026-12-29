@@ -1,6 +1,6 @@
 {
   "name": "kasturi-pdf-studio",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "description": "Zero-reload PDF highlights, research observations, reading progress, companion Markdown sync, and deliverable exporters.",
   "main": "main.js",
   "scripts": {

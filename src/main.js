@@ -60,6 +60,7 @@ import {
 import { openShareableStudio } from "./shareables.js";
 import { KasturiLibrarySidebarView, KasturiStudioSidebarView } from "./sidebar-view.js";
 import { shouldCacheLiveSelection } from "./selection-cache.mjs";
+import { mountToolbarStripWhenAvailable } from "./toolbar-strip.mjs";
 
 class PdfStudioPlugin extends Plugin {
   async onload() {
@@ -1269,6 +1270,7 @@ class PdfStudioPlugin extends Plugin {
       }
       const existing = this.mounts.get(leaf);
       if (existing && existing.container === container && existing.eventBus === eventBus) {
+        this.buildToolbarStrip(existing);
         continue;
       }
       if (existing) this.teardown(existing);
@@ -1298,53 +1300,53 @@ class PdfStudioPlugin extends Plugin {
   }
 
   buildToolbarStrip(m) {
-    const toolbarHost =
-      m.container.querySelector(".pdf-toolbar-right") || m.container.querySelector(".pdf-toolbar");
-    if (!toolbarHost) return;
-
-    m.ui.tbColorDot = h("button", {
-      cls: "pdf-studio-tb-dot",
-      label: "Active highlight ink",
-      title: `Active Ink: ${colorName(this.settings.color)} (click for Studio)`,
-      style: { "--pdf-studio-color": this.settings.color },
-      onClick: () => void this.openSidebarTab("tools")
-    });
-    m.ui.tbPaperBtn = h(
-      "button",
-      {
-        cls: "pdf-studio-tb-btn",
-        label: "Cycle paper mode",
-        title: "Cycle Paper Mode (Default / Sepia / Dark)",
-        onClick: () => {
-          const order = ["default", "sepia", "dark"];
-          this.setPaper(order[(order.indexOf(this.settings.paperMode) + 1) % order.length]);
-        }
-      },
-      [h("span", { text: this.settings.paperMode === "default" ? "Paper" : this.settings.paperMode })]
-    );
-    m.ui.tbLibraryBtn = h(
-      "button",
-      {
-        cls: "pdf-studio-tb-btn",
-        label: "Open Kasturi Library sidebar",
-        title: "Open Permanent Library Sidebar",
-        onClick: () => void this.openLibrarySidebar()
-      },
-      [createIconEl("book", 13), h("span", { text: "Library" })]
-    );
-    m.ui.tbStudioBtn = h(
-      "button",
-      {
-        cls: "pdf-studio-tb-btn is-accent",
-        label: "Open Kasturi Studio sidebar",
-        title: "Open Kasturi Studio in Right Sidebar",
+    const createStrip = () => {
+      m.ui.tbColorDot = h("button", {
+        cls: "pdf-studio-tb-dot",
+        label: "Active highlight ink",
+        title: `Active Ink: ${colorName(this.settings.color)} (click for Studio)`,
+        style: { "--pdf-studio-color": this.settings.color },
         onClick: () => void this.openSidebarTab("tools")
-      },
-      [createIconEl("sidebar", 13), h("span", { text: "Studio" })]
-    );
+      });
+      m.ui.tbPaperBtn = h(
+        "button",
+        {
+          cls: "pdf-studio-tb-btn",
+          label: "Cycle paper mode",
+          title: "Cycle Paper Mode (Default / Sepia / Dark)",
+          onClick: () => {
+            const order = ["default", "sepia", "dark"];
+            this.setPaper(order[(order.indexOf(this.settings.paperMode) + 1) % order.length]);
+          }
+        },
+        [h("span", { text: this.settings.paperMode === "default" ? "Paper" : this.settings.paperMode })]
+      );
+      m.ui.tbLibraryBtn = h(
+        "button",
+        {
+          cls: "pdf-studio-tb-btn",
+          label: "Open Kasturi Library sidebar",
+          title: "Open Permanent Library Sidebar",
+          onClick: () => void this.openLibrarySidebar()
+        },
+        [createIconEl("book", 13), h("span", { text: "Library" })]
+      );
+      m.ui.tbStudioBtn = h(
+        "button",
+        {
+          cls: "pdf-studio-tb-btn is-accent",
+          label: "Open Kasturi Studio sidebar",
+          title: "Open Kasturi Studio in Right Sidebar",
+          onClick: () => void this.openSidebarTab("tools")
+        },
+        [createIconEl("sidebar", 13), h("span", { text: "Studio" })]
+      );
 
-    m.ui.tbStrip = h("div", { cls: "pdf-studio-tb-strip" }, [m.ui.tbColorDot, m.ui.tbPaperBtn, m.ui.tbLibraryBtn, m.ui.tbStudioBtn]);
-    toolbarHost.appendChild(m.ui.tbStrip);
+      return h("div", { cls: "pdf-studio-tb-strip" }, [m.ui.tbColorDot, m.ui.tbPaperBtn, m.ui.tbLibraryBtn, m.ui.tbStudioBtn]);
+    };
+
+    const MutationObserverCtor = m.container.ownerDocument?.defaultView?.MutationObserver || window.MutationObserver;
+    mountToolbarStripWhenAvailable(m.container, m.ui, createStrip, MutationObserverCtor);
   }
 
   mount(leaf, child, app, viewer, eventBus, container) {
@@ -1445,6 +1447,10 @@ class PdfStudioPlugin extends Plugin {
     }
     m.cleanups = [];
     m.pendingJump = null;
+    if (m.ui.toolbarObserver) {
+      m.ui.toolbarObserver.disconnect();
+      m.ui.toolbarObserver = null;
+    }
     this.clearOverlays(m);
     this.closeNoteEditor(m);
     closeSelectionPopover(m);

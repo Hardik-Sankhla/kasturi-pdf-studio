@@ -7,6 +7,13 @@ This plugin follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.6] — 2026-12-29 *(Late PDF Toolbar Mount Recovery)*
+
+### Fixed
+- **Late Toolbar Host Appearance (`src/main.js`, `src/toolbar-strip.mjs`):** If the PDF toolbar host is not present at the first plugin mount, wait for the `.pdf-container`'s direct children to change and attach the Studio controls when the host appears. Reuse the strip if PDF.js replaces its toolbar and disconnect the observer after attachment or leaf teardown.
+
+---
+
 ## [1.1.5] — 2026-12-29 *(PDF Selection Input Fast Path)*
 
 ### Fixed & Optimized
