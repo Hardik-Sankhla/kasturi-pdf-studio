@@ -70,6 +70,6 @@ Zero-reload PDF annotations, structured research observations, offline library p
 ---
 
 <p align="center">
-  <strong>Kasturi 🌸 — Official Obsidian Theme Ecosystem</strong> · v1.1.3 (<a href="./CHANGELOG.md">Changelog</a>)<br/>
+  <strong>Kasturi 🌸 — Official Obsidian Theme Ecosystem</strong> · v1.1.4 (<a href="./CHANGELOG.md">Changelog</a>)<br/>
   Made with ❤️ &amp; 🌸 by <a href="https://github.com/Hardik-Sankhla">Hardik Sankhla</a> · <a href="./LICENSE">MIT License</a>.
 </p>

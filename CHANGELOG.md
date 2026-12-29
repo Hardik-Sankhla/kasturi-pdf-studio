@@ -7,6 +7,13 @@ This plugin follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.4] — 2026-12-29 *(Large-Folder `infinityScroll` Cache Invalidation & Portal Showcase Update)*
+
+### Fixed
+- **`infinityScroll` Reorder Cache Invalidation &amp; `hidden` State Healing (`src/main.js`):** Fixed an edge case in Obsidian's `vChildren.setChildren` (`parent === owner` skipping `info.computed = false` invalidation when root folders/files are reordered) and added full `fileItems` `info.hidden = false; info.computed = false` + `infinityScroll.invalidateAll()` + `compute(true)` healing on load/unload. Expanding multiple directories with 20–100+ files now renders and scrolls every item seamlessly without disappeared folders or virtualizer gaps.
+
+---
+
 ## [1.1.3] — 2026-12-29 *(Obsidian Community Directory Compliance, Native Virtualizer Sort & Ribbon Icon Fix)*
 
 ### Fixed
