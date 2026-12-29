@@ -127,9 +127,26 @@ export class KasturiStudioSidebarView extends ItemView {
 
   listFilesInFolder(prefix, limit = 4) {
     try {
-      const files = typeof this.app?.vault?.getMarkdownFiles === "function"
-        ? this.app.vault.getMarkdownFiles()
-        : (typeof this.app?.vault?.getFiles === "function" ? this.app.vault.getFiles() : []);
+      const cleanFolder = String(prefix || "").replace(/\/+$/g, "");
+      const vault = this.app?.vault;
+      const folderObj =
+        (typeof vault?.getFolderByPath === "function" && vault.getFolderByPath(cleanFolder)) ||
+        vault?.getAbstractFileByPath?.(cleanFolder);
+      if (folderObj && Array.isArray(folderObj.children)) {
+        const collected = [];
+        const walk = (nodes) => {
+          for (const node of nodes) {
+            if (!node) continue;
+            if (Array.isArray(node.children)) walk(node.children);
+            else if (typeof node.path === "string" && node.path.endsWith(".md")) collected.push(node);
+          }
+        };
+        walk(folderObj.children);
+        return collected.sort((a, b) => (b.stat?.mtime || 0) - (a.stat?.mtime || 0)).slice(0, limit);
+      }
+      const files = typeof vault?.getMarkdownFiles === "function"
+        ? vault.getMarkdownFiles()
+        : (typeof vault?.getFiles === "function" ? vault.getFiles() : []);
       return (files || [])
         .filter((f) => typeof f?.path === "string" && f.path.startsWith(prefix) && f.path.endsWith(".md"))
         .sort((a, b) => (b.stat?.mtime || 0) - (a.stat?.mtime || 0))

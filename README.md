@@ -1,4 +1,4 @@
-# Kasturi Research & PDF Studio
+# Kasturi PDF Studio
 
 **Kasturi 🌸 — Official Obsidian Theme Ecosystem** *(Companion Plugin — id: `kasturi-pdf-studio`)*  
 Made with ❤️ &amp; 🌸 by [Hardik Sankhla](https://github.com/Hardik-Sankhla) (https://github.com/Hardik-Sankhla)
@@ -6,7 +6,7 @@ Made with ❤️ &amp; 🌸 by [Hardik Sankhla](https://github.com/Hardik-Sankhl
 Zero-reload PDF annotations, structured research observations, offline library progress tracking, two-way fenced Companion Markdown sync, 1-click research deliverable exporters, and Social / GitHub Profile README shareable cards for **Obsidian**. All annotations and library metadata live safely in local `data.json` + Markdown notes—never mutating your `.pdf` files on disk.
 
 <p align="center">
-  <img src="./assets/kasturi-pdf-studio-tour.gif" alt="Kasturi Research &amp; PDF Studio Interactive Tour" width="94%" />
+  <img src="./assets/kasturi-pdf-studio-tour.gif" alt="Kasturi PDF Studio Interactive Tour" width="94%" />
 </p>
 
 > Full HD 60fps MP4: [`./assets/kasturi-pdf-studio-tour.mp4`](./assets/kasturi-pdf-studio-tour.mp4)
@@ -37,7 +37,7 @@ Zero-reload PDF annotations, structured research observations, offline library p
 | `src/deliverables.js` | Cross-PDF search modal + 1-click exporters for **Literature Synthesis Matrix**, **Study Flashcards Pack**, and **Annotated Bibliography Dossier** |
 | `src/shareables.js` | Client-side Canvas PNG share card generator (16:9 / 1:1 / 9:16) + GitHub profile `README.md` Dark/Light SVG stats card exporter |
 | `src/sidebar-view.js` | Context-aware Right Sidebar (`Reading &amp; Notes` in Markdown/Vault mode, `Kasturi Studio` 6-ink single-row + `2×2` actions in PDF mode) &amp; permanent `Kasturi Library` view |
-| `src/main.js` | Unified Obsidian plugin lifecycle (`kasturi-pdf-studio`), context leaf tracking (`activeMount`, `activeMarkdownContext`, `insertQuoteIntoActiveNote`), PDF.js overlay rendering, compact toolbar strip, `[data-kpath]` File Explorer priority helper, commands, and settings |
+| `src/main.js` | Unified Obsidian plugin lifecycle (`kasturi-pdf-studio`), context leaf tracking (`activeMount`, `activeMarkdownContext`, `insertQuoteIntoActiveNote`), PDF.js overlay rendering, compact toolbar strip, native `FileExplorerView.getSortedFolderItems` root priority helper, commands, and settings |
 
 ---
 
@@ -55,19 +55,21 @@ Zero-reload PDF annotations, structured research observations, offline library p
 
 ## Installation
 
-1. Install **Kasturi Research & PDF Studio** via BRAT (`Hardik-Sankhla/kasturi-pdf-studio`), the Kasturi installer, or download `manifest.json`, `main.js`, and `styles.css` from [Releases](https://github.com/Hardik-Sankhla/kasturi-pdf-studio/releases/latest) into `<YourVault>/.obsidian/plugins/kasturi-pdf-studio/`.
-2. Enable **Kasturi Research & PDF Studio** under **Settings → Community plugins**.
+1. Install **Kasturi PDF Studio** from the Obsidian Community Plugins directory, via BRAT (`Hardik-Sankhla/kasturi-pdf-studio`), or download `manifest.json`, `main.js`, and `styles.css` from [Releases](https://github.com/Hardik-Sankhla/kasturi-pdf-studio/releases/latest) into `<YourVault>/.obsidian/plugins/kasturi-pdf-studio/`.
+2. Enable **Kasturi PDF Studio** under **Settings → Community plugins**.
 
 ---
 
 ## Permissions &amp; Privacy
 
-- **Local-First Sidecar Storage:** Annotations, observations, and reading progress stay in Obsidian plugin data (`data.json`) and local Markdown files inside your vault. Zero telemetry, zero external API calls.
-- **Explicit Export & Clipboard Actions:** Copying quotes, Markdown snippets, or card images runs only on explicit user click.
+- **Local-First Sidecar Storage:** Annotations, structured observations, and reading progress stay strictly inside Obsidian's plugin data (`data.json` via `loadData()` / `saveData()`) and local Markdown files inside your vault. `.pdf` binaries are never altered on disk.
+- **Zero Network &amp; Zero Dynamic Code Execution:** Makes `0` external network requests (`0` telemetry, `0` analytics) and executes `0` dynamic scripts (`0` `eval()` or `new Function()` calls). Built deterministically from `src/` with GitHub SLSA artifact provenance attestations so `npm ci && npm run build` reproduces `main.js` byte-for-byte.
+- **Write-Only Clipboard Access (User-Initiated Only):** Calls `navigator.clipboard.writeText()` / `navigator.clipboard.write()` strictly when you explicitly click **Copy quote**, **Copy callout**, **Copy Wikilink**, or **Copy PNG / SVG / Markdown** in the Share Studio. Never reads your system clipboard (`0` `clipboard.read()` / `readText()` calls).
+- **Local Vault Enumeration Scope:** Uses `vault.getFiles()` / `vault.getMarkdownFiles()` strictly in local memory when indexing `.pdf` files for your offline library (`Index vault PDFs`) and computing local workspace note/task counts. File paths and contents never leave your vault.
 
 ---
 
 <p align="center">
-  <strong>Kasturi 🌸 — Official Obsidian Theme Ecosystem</strong> · v1.1.1 (<a href="./CHANGELOG.md">Changelog</a>)<br/>
+  <strong>Kasturi 🌸 — Official Obsidian Theme Ecosystem</strong> · v1.1.3 (<a href="./CHANGELOG.md">Changelog</a>)<br/>
   Made with ❤️ &amp; 🌸 by <a href="https://github.com/Hardik-Sankhla">Hardik Sankhla</a> · <a href="./LICENSE">MIT License</a>.
 </p>

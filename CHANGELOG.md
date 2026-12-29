@@ -7,6 +7,16 @@ This plugin follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.3] — 2026-12-29 *(Obsidian Community Directory Compliance, Native Virtualizer Sort & Ribbon Icon Fix)*
+
+### Fixed
+- **Restored Canonical Directory Name &amp; Eliminated Dynamic Code Execution (`manifest.json`, `src/main.js`, `src/shareables.js`):** Restored `"name": "Kasturi PDF Studio"` in `manifest.json` to match the registered Obsidian Community Directory entry, removed `new Function(...)` and `vault.adapter.read(...)` completely so `main.js` passes static analysis with `0` dynamic code execution, standardized Command Palette names &amp; Settings headings to strict sentence case without redundant plugin-name prefixes, and documented write-only clipboard &amp; local vault enumeration scopes in `README.md`.
+- **Native `FileExplorerView.getSortedFolderItems` Root Sorting (`src/main.js`):** Replaced CSS `display: flex` + `order` sorting on `.nav-files-container > div` with a native JavaScript sort inside `FileExplorerView.getSortedFolderItems(folder)` (affecting only vault root items and restoring cleanly on `onunload()`), plus folder-scoped `getFolderByPath` lookups in `listFilesInFolder()`. Eliminates virtual-scroller (`vInfinityScroll`) spacer desynchronization, mid-tree black gaps, and culled root dashboards when large folders expand.
+- **Full-Size Leftmost Ribbon Reset Icon (`src/main.js`):** Switched `addRibbonIcon` to Obsidian's built-in `24×24` Lucide `"undo-2"` icon (and scaled `"kasturi-reset-layout"` by `4.1667×` for Obsidian's `100×100` `addIcon` viewBox) so the top-left layout reset button renders crisp and full-sized instead of a 1px speck.
+- **Zero-Annotation `renderAll`/`clearOverlays` Fast Exit (`src/main.js`):** Skips `querySelectorAll(".pdf-studio-layer")` DOM scans across 2,000+ page PDFs when no overlay layers exist (`!items.length && !m.hasLayers`).
+
+---
+
 ## [1.1.2] — 2026-12-28 *(Large-PDF Zero-Lag Engine & Focus-Loop Hotfix)*
 
 ### Fixed & Optimized

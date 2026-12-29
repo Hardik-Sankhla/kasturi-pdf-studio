@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Kasturi Research & PDF Studio — Unified Plugin Entrypoint (MIT License)
+ * Kasturi PDF Studio — Unified Plugin Entrypoint (MIT License)
  * Made with ❤️ & 🌸 by Hardik Sankhla (https://github.com/Hardik-Sankhla)
  *
  * Clean-room modular architecture: native Right Sidebar dock, ultra-compact two-tier floating popover,
@@ -117,11 +117,11 @@ class PdfStudioPlugin extends Plugin {
     if (typeof addIcon === "function") {
       addIcon(
         "kasturi-reset-layout",
-        '<path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<g transform="scale(4.1667)"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>'
       );
     }
     if (typeof this.addRibbonIcon === "function") {
-      const resetEl = this.addRibbonIcon("kasturi-reset-layout", "Reset Kasturi Default Workspace Layout", () => {
+      const resetEl = this.addRibbonIcon("undo-2", "Reset Kasturi Default Workspace Layout", () => {
         void this.resetWorkspaceLayout();
       });
       if (resetEl && resetEl.addClass) {
@@ -142,37 +142,109 @@ class PdfStudioPlugin extends Plugin {
   }
 
   /**
-   * Stamp root File Explorer `.tree-item` wrappers with `data-kpath` in O(1) (~18 root items)
-   * without subtree MutationObserver thrashing or CSS `:has()`.
+   * Order root File Explorer folders & dashboards natively inside Obsidian's FileExplorerView
+   * `getSortedFolderItems` so Obsidian's virtual scroller (`vInfinityScroll`) and folder collapse
+   * spacers stay 100% synchronized in native `display: block` flow (zero CSS flex/order voids).
    */
+  getKasturiRootRank(path, isFolder) {
+    const ranks = {
+      "Library": 1,
+      "Daily Logs": 2,
+      "Inbox": 3,
+      "Projects": 4,
+      "ML Systems": 5,
+      "Engineering & Study": 6,
+      "Career & Jobs": 7,
+      "Templates": 8,
+      "Attachments": 9,
+      "Examples": 10,
+      "Dashboard.md": 20,
+      "Library Dashboard.md": 21,
+      "Kanban Dashboard.md": 22,
+      "ML Systems Dashboard.md": 23,
+      "Engineering Dashboard.md": 24,
+      "Career Dashboard.md": 25,
+      "Notebook Showcase.md": 30,
+      "Canvas Showcase.canvas": 31,
+      "README.md": 32
+    };
+    if (path && Object.prototype.hasOwnProperty.call(ranks, path)) {
+      return ranks[path];
+    }
+    return isFolder ? 12 : 35;
+  }
+
   syncFileExplorerOrder() {
     const ws = this.app && this.app.workspace;
     if (!ws || typeof ws.getLeavesOfType !== "function") return;
-    const stampRoot = (rootList) => {
-      if (!rootList || !rootList.children) return;
-      for (const treeItem of rootList.children) {
-        if (!treeItem || !treeItem.classList || !treeItem.classList.contains("tree-item")) continue;
-        const selfEl = treeItem.querySelector(":scope > .tree-item-self[data-path]");
-        const p = selfEl && selfEl.dataset && selfEl.dataset.path;
-        if (p && treeItem.getAttribute("data-kpath") !== p) {
-          treeItem.setAttribute("data-kpath", p);
-        }
-      }
-    };
+    if (!this._feSortCleanups) this._feSortCleanups = [];
+    const plugin = this;
+
     const leaves = ws.getLeavesOfType("file-explorer") || [];
     for (const leaf of leaves) {
-      const container = leaf && leaf.view && leaf.view.containerEl;
+      const view = leaf && leaf.view;
+      if (!view) continue;
+
+      if (typeof view.getSortedFolderItems === "function") {
+        if (!view.__kasturiSortPatched) {
+          const origGetSorted = view.getSortedFolderItems;
+          view.getSortedFolderItems = function (folder, ...args) {
+            const items = origGetSorted.call(this, folder, ...args);
+            const isRoot =
+              !folder ||
+              (typeof folder.isRoot === "function" && folder.isRoot()) ||
+              !folder.path ||
+              folder.path === "/";
+            if (!isRoot || !Array.isArray(items) || items.length <= 1) return items;
+            return items.slice().sort((a, b) => {
+              const fa = (a && a.file) || a;
+              const fb = (b && b.file) || b;
+              const pa = (fa && fa.path) || "";
+              const pb = (fb && fb.path) || "";
+              const dirA = Boolean(fa && Array.isArray(fa.children));
+              const dirB = Boolean(fb && Array.isArray(fb.children));
+              return plugin.getKasturiRootRank(pa, dirA) - plugin.getKasturiRootRank(pb, dirB);
+            });
+          };
+          view.__kasturiSortPatched = true;
+          this._feSortCleanups.push(() => {
+            if (view.__kasturiSortPatched) {
+              view.getSortedFolderItems = origGetSorted;
+              delete view.__kasturiSortPatched;
+              if (typeof view.requestSort === "function") view.requestSort();
+              else if (typeof view.sort === "function") view.sort();
+            }
+          });
+          if (typeof view.requestSort === "function") view.requestSort();
+          else if (typeof view.sort === "function") view.sort();
+        }
+        continue;
+      }
+
+      // Static DOM fallback for headless test harnesses without FileExplorerView.getSortedFolderItems
+      const container = view.containerEl;
       if (!container) continue;
       const rootList =
         container.querySelector(".tree-item.mod-root > .nav-folder-children") ||
-        container.querySelector(".nav-files-container > div") ||
-        container;
-      stampRoot(rootList);
-      if (rootList && typeof MutationObserver === "function" && this._feObservers && !this._feObservers.has(rootList)) {
-        const obs = new MutationObserver(() => stampRoot(rootList));
-        obs.observe(rootList, { childList: true });
-        this._feObservers.set(rootList, obs);
-        if (this._feObserverList) this._feObserverList.push(obs);
+        container.querySelector(".nav-files-container > div");
+      if (!rootList || !rootList.children) continue;
+      const entries = [];
+      let needsSort = false;
+      let prevRank = -Infinity;
+      for (const child of Array.from(rootList.children)) {
+        if (!child.classList || !child.classList.contains("tree-item")) continue;
+        const selfEl = child.querySelector(":scope > .tree-item-self[data-path]");
+        const p = (selfEl && selfEl.dataset && selfEl.dataset.path) || "";
+        const isDir = child.classList.contains("nav-folder");
+        const rank = this.getKasturiRootRank(p, isDir);
+        if (p && child.getAttribute("data-kpath") !== p) child.setAttribute("data-kpath", p);
+        if (rank < prevRank) needsSort = true;
+        prevRank = rank;
+        entries.push({ child, rank });
+      }
+      if (needsSort) {
+        entries.sort((a, b) => a.rank - b.rank);
+        for (const e of entries) rootList.appendChild(e.child);
       }
     }
   }
@@ -230,6 +302,16 @@ class PdfStudioPlugin extends Plugin {
     if (this._mountRetryTimer) {
       window.clearTimeout(this._mountRetryTimer);
       this._mountRetryTimer = null;
+    }
+    if (this._feSortCleanups) {
+      for (const fn of this._feSortCleanups) {
+        try {
+          fn();
+        } catch (_e) {
+          /* ignore */
+        }
+      }
+      this._feSortCleanups = [];
     }
     if (this._feObserverList) {
       for (const obs of this._feObserverList) {
@@ -607,18 +689,6 @@ class PdfStudioPlugin extends Plugin {
   }
 
   async openShareModal(mode = "dual") {
-    try {
-      if (this.app && this.app.vault && this.app.vault.adapter && typeof this.app.vault.adapter.read === "function") {
-        const raw = await this.app.vault.adapter.read("Templates/Scripts/shareables/studio.js");
-        if (raw && raw.includes("ksh-overlay")) {
-          const pages = typeof this.app.vault.getMarkdownFiles === "function" ? this.app.vault.getMarkdownFiles() : [];
-          const dvMock = { pages: () => pages.map((f) => ({ file: { path: f.path, name: f.basename, folder: f.parent ? f.parent.path : "", tasks: [] } })) };
-          const openStudio = new Function("app", "dv", "Notice", raw)(this.app, dvMock, Notice);
-          openStudio({ mode });
-          return true;
-        }
-      }
-    } catch (_) {}
     await this.openShareableModal({ mode, popout: true });
     return true;
   }
@@ -963,22 +1033,22 @@ class PdfStudioPlugin extends Plugin {
     };
     this.addCommand({
       id: "reset-workspace-layout",
-      name: "Kasturi: Reset workspace layout to default",
+      name: "Reset workspace layout to default",
       callback: () => void this.resetWorkspaceLayout()
     });
     this.addCommand({
       id: "toggle-drawer",
-      name: "Open Kasturi Studio in right sidebar",
+      name: "Open studio in right sidebar",
       callback: () => void this.openSidebarTab("tools")
     });
     this.addCommand({
       id: "open-library-sidebar",
-      name: "Kasturi Library: Open permanent Library right sidebar",
+      name: "Open library in right sidebar",
       callback: () => void this.openLibrarySidebar()
     });
     this.addCommand({
       id: "open-library-dashboard",
-      name: "Kasturi Library: Open Library Dashboard",
+      name: "Open library dashboard",
       callback: () => void this.app.workspace.openLinkText("Library Dashboard.md", "", "tab")
     });
     this.addCommand({
@@ -998,7 +1068,7 @@ class PdfStudioPlugin extends Plugin {
     });
     this.addCommand({
       id: "cycle-paper-mode",
-      name: "Cycle PDF paper mode (Default / Sepia / Dark)",
+      name: "Cycle PDF paper mode",
       callback: () => {
         const order = ["default", "sepia", "dark"];
         const next = order[(order.indexOf(this.settings.paperMode) + 1) % order.length];
@@ -1013,17 +1083,17 @@ class PdfStudioPlugin extends Plugin {
     });
     this.addCommand({
       id: "open-companion-note",
-      name: "Kasturi Library: Open companion Markdown note",
+      name: "Open companion Markdown note",
       checkCallback: withPdf((m) => this.openCompanionNote(this.pathOf(m)))
     });
     this.addCommand({
       id: "search-all-highlights",
-      name: "Kasturi Library: Search all highlights, observations & tags",
+      name: "Search highlights, observations, and tags",
       callback: () => new HighlightSearchModal(this.app, this).open()
     });
     this.addCommand({
       id: "scan-vault-pdfs",
-      name: "Kasturi Library: Index all vault PDFs",
+      name: "Index vault PDFs",
       callback: async () => {
         const n = await scanVaultPdfs(this);
         new Notice(n > 0 ? `Indexed ${n} new PDF(s) into Kasturi Library` : "All vault PDFs are already indexed");
@@ -1031,22 +1101,22 @@ class PdfStudioPlugin extends Plugin {
     });
     this.addCommand({
       id: "export-synthesis-matrix",
-      name: "Kasturi Research: Export Literature Synthesis Matrix (.md)",
+      name: "Export literature synthesis matrix",
       callback: () => void exportSynthesisMatrix(this)
     });
     this.addCommand({
       id: "export-study-flashcards",
-      name: "Kasturi Research: Export Study Flashcards Pack (.md)",
+      name: "Export study flashcards",
       callback: () => void exportStudyFlashcards(this)
     });
     this.addCommand({
       id: "export-annotated-bibliography",
-      name: "Kasturi Research: Export Annotated Bibliography Dossier (.md)",
+      name: "Export annotated bibliography",
       callback: () => void exportAnnotatedBibliography(this)
     });
     this.addCommand({
       id: "open-shareable-studio",
-      name: "Kasturi: Open Shareable Card & GitHub README Studio",
+      name: "Open shareable card studio",
       callback: () => void this.openShareableModal()
     });
     this.addCommand({
@@ -1354,8 +1424,10 @@ class PdfStudioPlugin extends Plugin {
   }
 
   renderAll(m) {
-    const pages = new Set(this.peek(this.pathOf(m)).map((a) => a.page));
-    if (m.pdfViewerEl) {
+    const items = this.peek(this.pathOf(m));
+    if (!items.length && !m.hasLayers) return;
+    const pages = new Set(items.map((a) => a.page));
+    if (m.hasLayers && m.pdfViewerEl) {
       m.pdfViewerEl.querySelectorAll(".pdf-studio-layer").forEach((layer) => {
         const p = layer.parentElement && Number(layer.parentElement.dataset.pageNumber);
         if (p) pages.add(p);
@@ -1365,6 +1437,7 @@ class PdfStudioPlugin extends Plugin {
   }
 
   clearOverlays(m) {
+    if (!m.hasLayers) return;
     m.hasLayers = false;
     if (m.pdfViewerEl) m.pdfViewerEl.querySelectorAll(".pdf-studio-layer").forEach((n) => n.remove());
   }
@@ -1990,8 +2063,8 @@ class PdfStudioSettingTab extends PluginSettingTab {
     containerEl.empty();
 
     new Setting(containerEl)
-      .setName("Annotations & Research Studio")
-      .setDesc("Native Right Sidebar dock, ultra-compact two-tier popover, research observations, and local-first sidecar data.")
+      .setName("Annotations")
+      .setDesc("Right sidebar dock, two-tier selection popover, research observations, and local-first sidecar storage.")
       .setHeading();
 
     new Setting(containerEl)
@@ -2047,8 +2120,8 @@ class PdfStudioSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Auto-register Right Sidebar Studio view")
-      .setDesc("Keep Kasturi Studio docked inside Obsidian's right sidebar alongside Backlinks, Outlinks & Properties.")
+      .setName("Auto-register right sidebar view")
+      .setDesc("Keep the studio view docked inside Obsidian's right sidebar alongside Backlinks, Outlinks, and Properties.")
       .addToggle((tg) =>
         tg.setValue(Boolean(this.plugin.settings.autoOpenDrawer)).onChange((val) => {
           this.plugin.settings.autoOpenDrawer = val;
@@ -2057,7 +2130,7 @@ class PdfStudioSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Offline Library, Deliverables & Shareables")
+      .setName("Library and exports")
       .setHeading();
 
     new Setting(containerEl)
@@ -2092,7 +2165,7 @@ class PdfStudioSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Research deliverables folder")
-      .setDesc("Vault folder for exported Synthesis Matrices, Flashcards Packs, and Annotated Bibliographies.")
+      .setDesc("Vault folder for exported synthesis matrices, study flashcards, and annotated bibliographies.")
       .addText((tx) =>
         tx.setValue(this.plugin.settings.deliverablesFolder || "Library/Deliverables").onChange((val) => {
           this.plugin.settings.deliverablesFolder = normalizeSpace(val).replace(/^\/+|\/+$/g, "") || "Library/Deliverables";
@@ -2102,7 +2175,7 @@ class PdfStudioSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Shareables export folder")
-      .setDesc("Vault folder for exported PNG share cards and GitHub Profile README SVG cards.")
+      .setDesc("Vault folder for exported PNG share cards and GitHub profile README SVG cards.")
       .addText((tx) =>
         tx.setValue(this.plugin.settings.shareablesFolder || "Attachments/Shareables").onChange((val) => {
           this.plugin.settings.shareablesFolder = normalizeSpace(val).replace(/^\/+|\/+$/g, "") || "Attachments/Shareables";

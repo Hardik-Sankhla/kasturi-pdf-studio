@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Kasturi Research & PDF Studio — Social Shareables, PNG Flex Cards & GitHub Profile README SVG Engine (MIT License)
+ * Kasturi PDF Studio — Social Shareables, PNG Cards & GitHub Profile README SVG Engine (MIT License)
  */
 import { Modal, Notice } from "obsidian";
 import { OBSERVATION_TYPES, todayIso } from "./constants.js";
@@ -547,7 +547,7 @@ export class ShareableStudioModal extends Modal {
     const copyCapBtn = cardActions.createEl("button", { cls: "pdf-studio-btn", text: "Copy Social Caption" });
 
     const ghPane = contentEl.createDiv({ cls: "pdf-studio-share-pane" });
-    ghPane.style.display = "none";
+    ghPane.hidden = true;
     const ghPreview = ghPane.createDiv({ cls: "pdf-studio-share-svg-box" });
     const ghCode = ghPane.createEl("textarea", { cls: "pdf-studio-share-code" });
     ghCode.rows = 8;
@@ -573,8 +573,8 @@ export class ShareableStudioModal extends Modal {
 
     const setActiveTab = (t) => {
       this.tab = t;
-      cardPane.style.display = t === "card" ? "flex" : "none";
-      ghPane.style.display = t === "github" ? "flex" : "none";
+      cardPane.hidden = t !== "card";
+      ghPane.hidden = t !== "github";
       cardTabBtn.classList.toggle("is-primary", t === "card");
       ghTabBtn.classList.toggle("is-primary", t === "github");
     };

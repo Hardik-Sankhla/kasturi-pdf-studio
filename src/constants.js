@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Kasturi Research & PDF Studio — Constants, Palette, Icons & DOM Helpers (MIT License)
+ * Kasturi PDF Studio — Constants, Palette, Icons & DOM Helpers (MIT License)
  */
 
 export const VIEW_TYPE_KASTURI_SIDEBAR = "kasturi-studio-sidebar";

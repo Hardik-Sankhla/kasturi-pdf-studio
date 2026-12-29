@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Kasturi Research & PDF Studio — Search Modal & Research Deliverable Exporters (MIT License)
+ * Kasturi PDF Studio — Search Modal & Research Deliverable Exporters (MIT License)
  */
 import { FuzzySuggestModal, Notice } from "obsidian";
 import {
@@ -143,7 +143,7 @@ export function buildSynthesisMatrixMarkdown(plugin, opts = {}) {
     "",
     "# Literature Synthesis Matrix",
     "",
-    opts.tag ? `> Filtered by tag: #${String(opts.tag).replace(/^#+/, "")}` : "> Generated offline from Kasturi Research & PDF Studio annotations.",
+    opts.tag ? `> Filtered by tag: #${String(opts.tag).replace(/^#+/, "")}` : "> Generated offline from Kasturi PDF Studio annotations.",
     "",
     "| Source | Core Claim | Methodology | Key Results / Evidence | Limitations | Open Questions |",
     "| :--- | :--- | :--- | :--- | :--- | :--- |"
@@ -271,7 +271,7 @@ export function buildAnnotatedBibliographyMarkdown(plugin, opts = {}) {
   ];
 
   if (!sources.length) {
-    lines.push("_No annotated PDFs found in Kasturi Research & PDF Studio._", "");
+    lines.push("_No annotated PDFs found in Kasturi PDF Studio._", "");
     return { markdown: lines.join("\n"), count: 0 };
   }
 

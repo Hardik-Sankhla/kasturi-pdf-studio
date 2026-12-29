@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Kasturi Research & PDF Studio — Ultra-Compact Two-Tier Selection Popover & Micro-Editor (MIT License)
+ * Kasturi PDF Studio — Ultra-Compact Two-Tier Selection Popover & Micro-Editor (MIT License)
  */
 import { Notice } from "obsidian";
 import {
