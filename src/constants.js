@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Kasturi PDF Studio — Constants, Palette, Icons & DOM Helpers (MIT License)
+ * Kasturi Workbench — Constants, Palette, Icons & DOM Helpers (MIT License)
  */
 
 export const VIEW_TYPE_KASTURI_SIDEBAR = "kasturi-studio-sidebar";
@@ -211,6 +211,11 @@ export const ICON_SHAPES = {
     ["circle", { cx: "16", cy: "6", r: "2" }],
     ["circle", { cx: "10", cy: "12", r: "2" }],
     ["circle", { cx: "18", cy: "18", r: "2" }]
+  ],
+  layers: [
+    ["path", { d: "m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" }],
+    ["path", { d: "m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" }],
+    ["path", { d: "m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" }]
   ]
 };
 
@@ -250,6 +255,17 @@ export function round5(v) {
 export function colorName(hex) {
   const c = PALETTE.find((p) => p.hex.toLowerCase() === String(hex).toLowerCase());
   return c ? c.name : String(hex);
+}
+
+export function hexToRgba(hex, alpha = 0.45) {
+  const raw = String(hex || "#f5e0dc").trim().replace(/^#/, "");
+  const norm = raw.length === 3 ? raw.split("").map((ch) => ch + ch).join("") : raw;
+  const parsed = /^[0-9a-fA-F]{6}$/.test(norm) ? parseInt(norm, 16) : 0xf5e0dc;
+  const r = (parsed >> 16) & 255;
+  const g = (parsed >> 8) & 255;
+  const b = parsed & 255;
+  const a = Math.round(Math.min(1, Math.max(0, Number(alpha) || 0)) * 1000) / 1000;
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
 }
 
 export function normalizeSpace(s) {

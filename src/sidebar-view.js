@@ -95,11 +95,11 @@ export class KasturiStudioSidebarView extends ItemView {
   }
 
   getDisplayText() {
-    return "Kasturi Studio";
+    return "Kasturi Workbench";
   }
 
   getIcon() {
-    return "highlighter";
+    return "layers";
   }
 
   async onOpen() {
@@ -248,7 +248,7 @@ export class KasturiStudioSidebarView extends ItemView {
     if (!drawer) return;
     drawer.replaceChildren();
     const drawerBody = h("div", { cls: "pdf-studio-glimpse-body pdf-studio-glimpse-compact" });
-    const menu = h("nav", { cls: "pdf-studio-nav-menu pdf-studio-nav-menu-compact", label: "Kasturi PDF quick jump" });
+    const menu = h("nav", { cls: "pdf-studio-nav-menu pdf-studio-nav-menu-compact", label: "Kasturi Workbench quick jump" });
     for (const item of NAV_ITEMS.slice(0, 6)) {
       const row = h("button", {
         cls: "pdf-studio-nav-row",
@@ -1107,7 +1107,7 @@ export class KasturiStudioSidebarView extends ItemView {
       this.navOpen = !isPdf;
     }
 
-    this.ui.brandText.textContent = isPdf ? "Kasturi Studio" : "Reading & Notes";
+    this.ui.brandText.textContent = isPdf ? "Workbench" : "Reading & Notes";
     this.ui.undoBtn.hidden = !isPdf;
     this.ui.redoBtn.hidden = !isPdf;
     this.ui.vaultPane.hidden = isPdf;

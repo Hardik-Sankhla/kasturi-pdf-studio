@@ -1,9 +1,20 @@
-# Changelog — Kasturi PDF Studio
+# Changelog — Kasturi Workbench
 
-**Kasturi 🌸 — Official Obsidian Theme** *(Companion Plugin)*  
-Made with ❤️ & 🌸 by [Hardik Sankhla](https://github.com/Hardik-Sankhla) (`https://github.com/Hardik-Sankhla`)
+**Kasturi — Official Obsidian Theme Ecosystem** *(Companion Plugin — `kasturi-pdf-studio`)*  
+Made by [Hardik Sankhla](https://github.com/Hardik-Sankhla) (`https://github.com/Hardik-Sankhla`)
 
 This plugin follows [Semantic Versioning](https://semver.org/).
+
+---
+
+## [1.2.0] — 2026-12-30 *(Canonical Rename to Kasturi Workbench, Geometry Lock & Listener Scoping)*
+
+### Changed & Fixed
+- **Canonical Community Directory Branding (`manifest.json`, `package.json`, `src/*.js`, `assets/kasturi-workbench-icon.svg`):** Locked plugin display `name` to `"Kasturi Workbench"` (keeping `"id": "kasturi-pdf-studio"` and repository slug unchanged), plain-text `author: "Hardik Sankhla"`, and updated sidebar & toolbar icon to Lucide `"layers"`.
+- **Pixel-Locked `.textLayer` / `.canvasWrapper` Coordinates (`src/main.js`, `styles.css`):** Normalized `snapshotRange()` boxes and proportional `.pdf-studio-layer` bounds directly against `:scope > .textLayer` (falling back to `:scope > .canvasWrapper` and `.page`), synced live on `scalechanging`, and added `contain: layout style` on `.pdfViewer .page`.
+- **GPU Compositor Optimization (`styles.css`, `src/constants.js`):** Replaced `mix-blend-mode: multiply` / `screen` on highlight marks and sepia page wash with `mix-blend-mode: normal` + calibrated `rgba()` fills (`hexToRgba`), and removed `backdrop-filter: blur(8px)` from `.pdf-studio-popover`.
+- **`ResizeObserver` & Scroll Popover Clamping (`src/popover.js`):** Clamped selection popover & note editor strictly inside `.pdf-container` ∩ `.pdf-viewer-container` below `.pdf-toolbar.bottom + 6`, repositioning live via `ResizeObserver` + passive scroll listeners against `snap.anchorRange`.
+- **Scoped Selection Listeners & `O(1)` Page Fast-Path (`src/main.js`):** Moved `pointerup` / `mouseup` / `keyup` off `activeDocument` onto `.pdf-viewer-container` / `.pdfViewer` with synchronous `!sel || sel.isCollapsed` early exit, added `O(1)` annotated-page Set skip + `DocumentFragment` batching in `renderPage()`, and added single-mount `refreshDrawer(m)`.
 
 ---
 

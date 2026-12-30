@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Kasturi PDF Studio — Social Shareables, PNG Cards & GitHub Profile README SVG Engine (MIT License)
+ * Kasturi Workbench — Social Shareables, PNG Cards & GitHub Profile README SVG Engine (MIT License)
  */
 import { Modal, Notice } from "obsidian";
 import { OBSERVATION_TYPES, todayIso } from "./constants.js";

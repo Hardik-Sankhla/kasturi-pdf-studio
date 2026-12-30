@@ -1,6 +1,6 @@
-# Contributing to Kasturi PDF Studio
+# Contributing to Kasturi Workbench
 
-Thank you for helping improve **Kasturi PDF Studio**!
+Thank you for helping improve **Kasturi Workbench**!
 
 ## Development Setup
 

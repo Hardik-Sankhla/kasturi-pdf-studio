@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Kasturi PDF Studio — Offline Library Progress & Fenced Markdown Sync (MIT License)
+ * Kasturi Workbench — Offline Library Progress & Fenced Markdown Sync (MIT License)
  */
 import { Notice } from "obsidian";
 import {

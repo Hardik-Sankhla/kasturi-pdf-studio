@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Kasturi PDF Studio — Ultra-Compact Two-Tier Selection Popover & Micro-Editor (MIT License)
+ * Kasturi Workbench — Ultra-Compact Two-Tier Selection Popover & Micro-Editor (MIT License)
  */
 import { Notice } from "obsidian";
 import {
@@ -74,40 +74,151 @@ function buildObservationRow(initialType, onChange) {
   return { obsRow, getValue: () => current };
 }
 
-export function positionPopover(m, popover, anchorRect) {
-  const vc = m.viewerContainer;
-  if (!vc || !popover) return;
-  const vcRect = vc.getBoundingClientRect();
+function computeSafeBounds(m) {
+  const outerRect = m && m.container ? m.container.getBoundingClientRect() : null;
+  const vcRect = m && m.viewerContainer ? m.viewerContainer.getBoundingClientRect() : null;
+  const base = outerRect && vcRect
+    ? {
+        left: Math.max(outerRect.left, vcRect.left),
+        top: Math.max(outerRect.top, vcRect.top),
+        right: Math.min(outerRect.right, vcRect.right),
+        bottom: Math.min(outerRect.bottom, vcRect.bottom)
+      }
+    : outerRect || vcRect || { left: 0, top: 0, right: 800, bottom: 600 };
+
+  let top = base.top;
+  const tb = m && m.container && m.container.querySelector(".pdf-toolbar");
+  if (tb) {
+    const tbRect = tb.getBoundingClientRect();
+    if (tbRect && tbRect.height > 0) top = Math.max(top, tbRect.bottom + 6);
+  }
+  return {
+    left: base.left,
+    top,
+    right: Math.max(base.left, base.right),
+    bottom: Math.max(top, base.bottom),
+    width: Math.max(0, base.right - base.left),
+    height: Math.max(0, base.bottom - top)
+  };
+}
+
+function applyClampedBox(m, el, desiredViewportLeft, desiredViewportTop, fallbackW, fallbackH) {
+  if (!el) return;
+  const bounds = computeSafeBounds(m);
+  const pad = 8;
+  const rect = el.getBoundingClientRect();
+  const elW = rect.width || fallbackW;
+  const elH = rect.height || fallbackH;
+
+  const minLeft = bounds.left + pad;
+  const maxLeft = Math.max(minLeft, bounds.right - elW - pad);
+  const minTop = bounds.top;
+  const maxTop = Math.max(minTop, bounds.bottom - elH - pad);
+
+  const vLeft = Math.min(Math.max(minLeft, desiredViewportLeft), maxLeft);
+  const vTop = Math.min(Math.max(minTop, desiredViewportTop), maxTop);
+
+  const op = el.offsetParent || el.parentElement;
+  const opRect = op ? op.getBoundingClientRect() : { left: 0, top: 0 };
+  const opLeft = vLeft - opRect.left - (op ? op.clientLeft || 0 : 0) + (op ? op.scrollLeft || 0 : 0);
+  const opTop = vTop - opRect.top - (op ? op.clientTop || 0 : 0) + (op ? op.scrollTop || 0 : 0);
+
+  el.style.left = `${Math.round(opLeft)}px`;
+  el.style.top = `${Math.round(opTop)}px`;
+  el.style.right = "auto";
+}
+
+function getLiveAnchorRect(anchorOrSnap) {
+  if (!anchorOrSnap) return null;
+  if (anchorOrSnap.anchorRange && typeof anchorOrSnap.anchorRange.getBoundingClientRect === "function") {
+    try {
+      const live = anchorOrSnap.anchorRange.getBoundingClientRect();
+      if (live && (live.width > 0 || live.height > 0)) return live;
+    } catch (_e) {
+      /* detached range falls back to snapshot anchorRect */
+    }
+  }
+  return anchorOrSnap.anchorRect || anchorOrSnap;
+}
+
+function attachFloatingObservers(m, cleanupKey, repositionFn) {
+  if (!m || !m.ui) return;
+  if (typeof m.ui[cleanupKey] === "function") {
+    m.ui[cleanupKey]();
+    m.ui[cleanupKey] = null;
+  }
+  const cleanups = [];
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(() => repositionFn());
+    if (m.container) ro.observe(m.container);
+    if (m.viewerContainer && m.viewerContainer !== m.container) ro.observe(m.viewerContainer);
+    cleanups.push(() => ro.disconnect());
+  }
+  if (m.viewerContainer) {
+    const onScroll = () => repositionFn();
+    m.viewerContainer.addEventListener("scroll", onScroll, { passive: true });
+    cleanups.push(() => m.viewerContainer.removeEventListener("scroll", onScroll));
+  }
+  m.ui[cleanupKey] = () => {
+    for (const fn of cleanups) {
+      try {
+        fn();
+      } catch (_e) {
+        /* ignore */
+      }
+    }
+  };
+}
+
+export function positionPopover(m, popover, anchorOrSnap) {
+  const host = (m && (m.viewerContainer || m.container)) || null;
+  if (!host || !popover) return;
+  const bounds = computeSafeBounds(m);
   const popRect = popover.getBoundingClientRect();
   const expanded = popover.classList.contains("is-expanded");
   const popW = popRect.width || (expanded ? 276 : 228);
   const popH = popRect.height || (expanded ? 196 : 36);
   const pad = 8;
 
-  let left = Math.max(pad, (vcRect.width - popW) / 2);
-  let top = 12;
+  let vLeft = bounds.left + Math.max(pad, (bounds.width - popW) / 2);
+  let vTop = bounds.top + 4;
 
+  const anchorRect = getLiveAnchorRect(anchorOrSnap);
   if (anchorRect) {
-    const relLeft = anchorRect.left - vcRect.left;
-    const relRight = anchorRect.right - vcRect.left;
-    const relTop = anchorRect.top - vcRect.top;
-    const relBottom = anchorRect.bottom - vcRect.top;
-    const centerX = (relLeft + relRight) / 2;
-    left = Math.min(Math.max(pad, centerX - popW / 2), Math.max(pad, vcRect.width - popW - pad));
-    // Prefer sitting cleanly ABOVE selection so lower lines stay readable; flip below if near top.
-    if (relTop - popH - pad >= 0) {
-      top = relTop - popH - 6;
-    } else if (relBottom + popH + pad <= vcRect.height) {
-      top = relBottom + 6;
+    const centerX = (anchorRect.left + anchorRect.right) / 2;
+    vLeft = centerX - popW / 2;
+    if (anchorRect.top - popH - 6 >= bounds.top) {
+      vTop = anchorRect.top - popH - 6;
+    } else if (anchorRect.bottom + 6 + popH <= bounds.bottom - pad) {
+      vTop = anchorRect.bottom + 6;
     } else {
-      top = Math.max(pad, vcRect.height - popH - pad);
+      vTop = bounds.bottom - popH - pad;
     }
   }
-  popover.style.left = `${Math.round(left)}px`;
-  popover.style.top = `${Math.round(top)}px`;
+  applyClampedBox(m, popover, vLeft, vTop, popW, popH);
+}
+
+export function positionNoteEditor(m, editor, id) {
+  if (!m || !editor) return;
+  const bounds = computeSafeBounds(m);
+  const edRect = editor.getBoundingClientRect();
+  const edW = edRect.width || 280;
+  const edH = edRect.height || 240;
+  let desiredLeft = bounds.right - edW - 10;
+  let desiredTop = bounds.top + 4;
+  const pin = id && m.pdfViewerEl ? m.pdfViewerEl.querySelector(`.pdf-studio-pin[data-id="${id}"]`) : null;
+  if (pin) {
+    const pr = pin.getBoundingClientRect();
+    if (pr && pr.height > 0) desiredTop = pr.top - 12;
+  }
+  applyClampedBox(m, editor, desiredLeft, desiredTop, edW, edH);
 }
 
 export function closeSelectionPopover(m) {
+  if (m && m.ui && typeof m.ui.popoverCleanup === "function") {
+    m.ui.popoverCleanup();
+    m.ui.popoverCleanup = null;
+  }
   if (m && m.ui && m.ui.popover) m.ui.popover.remove();
   if (m && m.ui) m.ui.popover = null;
 }
@@ -245,7 +356,7 @@ export function openSelectionPopover(plugin, m, snap, opts = {}) {
     for (const b of swatchBtns) {
       b.title = expanded ? b.getAttribute("aria-label") : `Highlight (${b.getAttribute("aria-label")})`;
     }
-    if (popover) positionPopover(m, popover, snap.anchorRect);
+    if (popover) positionPopover(m, popover, snap);
   };
 
   expandBtn = h(
@@ -312,11 +423,18 @@ export function openSelectionPopover(plugin, m, snap, opts = {}) {
   m.viewerContainer.appendChild(popover);
   m.ui.popover = popover;
   syncExpanded();
+  attachFloatingObservers(m, "popoverCleanup", () => {
+    if (m.ui.popover) positionPopover(m, m.ui.popover, snap);
+  });
   if (opts.focusNote) noteInput.focus();
   return popover;
 }
 
 export function closeNoteEditor(m) {
+  if (m && m.ui && typeof m.ui.noteEditorCleanup === "function") {
+    m.ui.noteEditorCleanup();
+    m.ui.noteEditorCleanup = null;
+  }
   if (m && m.ui && m.ui.noteEditor) m.ui.noteEditor.remove();
   if (m && m.ui) m.ui.noteEditor = null;
 }
@@ -395,5 +513,9 @@ export function openNoteEditor(plugin, m, id) {
   m.container.appendChild(editor);
   m.ui.noteEditor = editor;
   m.editingId = id;
+  positionNoteEditor(m, editor, id);
+  attachFloatingObservers(m, "noteEditorCleanup", () => {
+    if (m.ui.noteEditor) positionNoteEditor(m, m.ui.noteEditor, id);
+  });
   textarea.focus();
 }

@@ -1,21 +1,21 @@
-# Kasturi PDF Studio
+# Kasturi Workbench
 
-**Kasturi 🌸 — Official Obsidian Theme Ecosystem** *(Companion Plugin — id: `kasturi-pdf-studio`)*  
-Made with ❤️ &amp; 🌸 by [Hardik Sankhla](https://github.com/Hardik-Sankhla) (https://github.com/Hardik-Sankhla)
+**Kasturi — Official Obsidian Theme Ecosystem** *(Companion Plugin — id: `kasturi-pdf-studio`)*
+Made by [Hardik Sankhla](https://github.com/Hardik-Sankhla) (https://github.com/Hardik-Sankhla)
 
 Zero-reload PDF annotations, structured research observations, offline library progress tracking, two-way fenced Companion Markdown sync, 1-click research deliverable exporters, and Social / GitHub Profile README shareable cards for **Obsidian**. All annotations and library metadata live safely in local `data.json` + Markdown notes—never mutating your `.pdf` files on disk.
 
 <p align="center">
-  <img src="./assets/kasturi-pdf-studio-tour.gif" alt="Kasturi PDF Studio Interactive Tour" width="94%" />
+  <img src="./assets/kasturi-pdf-studio-tour.gif" alt="Kasturi Workbench Interactive Tour" width="94%" />
 </p>
 
 > Full HD 60fps MP4: [`./assets/kasturi-pdf-studio-tour.mp4`](./assets/kasturi-pdf-studio-tour.mp4)
 
 ### Visual Showcase (`1440×900` @ 2x DPR)
 
-| Split Workspace, Floating Capsule &amp; 6-Ink Studio | Personal Library &amp; Research OS (`Library Dashboard.md`) |
+| Split Workspace, Floating Capsule &amp; 6-Ink Workbench | Personal Library &amp; Research OS (`Library Dashboard.md`) |
 |---|---|
-| ![Kasturi PDF Studio Split View](./assets/kasturi-hero-preview.png) | ![Personal Library OS](./assets/kasturi-library-dashboard.png) |
+| ![Kasturi Workbench Split View](./assets/kasturi-hero-preview.png) | ![Personal Library OS](./assets/kasturi-library-dashboard.png) |
 
 | Right Sidebar Notes &amp; Deliverable Sync | Warm Sepia &amp; Dark Inverted Paper Modes |
 |---|---|
@@ -32,11 +32,11 @@ Zero-reload PDF annotations, structured research observations, offline library p
 | Module | Responsibility |
 | :--- | :--- |
 | `src/constants.js` | Kasturi swatches, observation types (`Note`, `Claim`, `Evidence`, `Method`, `Question`, `Limitation`), SVG icon shapes, DOM helpers |
-| `src/popover.js` | Viewport-clamped floating selection popover, quick swatches, observation type pills, quick-tag chips, zero focus-theft controls |
+| `src/popover.js` | Viewport &amp; `.pdf-toolbar` clamped floating selection popover (`ResizeObserver` + scroll), quick swatches, observation pills, zero focus theft |
 | `src/library-sync.js` | Offline reading progress tracker (`pagechanging`), auto-resume page on reopen, vault PDF indexer, two-way fenced Companion Note sync (`<!-- kasturi-annotations:start/end -->`) |
 | `src/deliverables.js` | Cross-PDF search modal + 1-click exporters for **Literature Synthesis Matrix**, **Study Flashcards Pack**, and **Annotated Bibliography Dossier** |
 | `src/shareables.js` | Client-side Canvas PNG share card generator (16:9 / 1:1 / 9:16) + GitHub profile `README.md` Dark/Light SVG stats card exporter |
-| `src/sidebar-view.js` | Context-aware Right Sidebar (`Reading &amp; Notes` in Markdown/Vault mode, `Kasturi Studio` 6-ink single-row + `2×2` actions in PDF mode) &amp; permanent `Kasturi Library` view |
+| `src/sidebar-view.js` | Context-aware Right Sidebar (`Reading &amp; Notes` in Markdown/Vault mode, `Kasturi Workbench` 6-ink single-row + `2×2` actions in PDF mode) &amp; permanent `Kasturi Library` view |
 | `src/main.js` | Unified Obsidian plugin lifecycle (`kasturi-pdf-studio`), context leaf tracking (`activeMount`, `activeMarkdownContext`, `insertQuoteIntoActiveNote`), PDF.js overlay rendering, compact toolbar strip, native `FileExplorerView.getSortedFolderItems` root priority helper, commands, and settings |
 
 ---
@@ -44,19 +44,19 @@ Zero-reload PDF annotations, structured research observations, offline library p
 ## Features &amp; Controls
 
 - **Context-Aware Floating Selection Popover:** Compact two-tier capsule calibrated for both Dark (`Dusk`/`Midnight`) and Light (`Vellum`/`Alabaster`) modes with Highlight/Underline toggle, 5 calibrated quick swatches, Observation Type pills (`Note`, `Claim`, `Evidence`, `Method`, `Question`, `Limitation`), `#tags` with 1-click quick chips (`+definition`, `+question`, `+thesis`, `+results`, `+compute`, `+insight`), `Save` (`Ctrl/Cmd+Enter`), `Save &amp; Copy Link`, and `Cancel` (`Esc`).
-- **One-Stop Right Sidebar w/ `☰` Navigator &amp; Live Cursor Glimpse (`Reading &amp; Notes` / `Kasturi Studio` &amp; `Kasturi Library`):** Calm topbar (`<= 36px`) featuring a 3-line `☰` selector menu (`HOME`, `LIBRARY`, `KANBAN`, `KASTURI`, `SYSTEMS`, `ENG &amp; CAREER`, `READING &amp; NOTES`, `APPEARANCE`) whose live preview pane responds instantaneously to cursor hover (telemetry, shelf items, or 1-click theme/stationery controls) before clicking through. Automatically flips between **Markdown / Vault Mode** (`Reading &amp; Notes`: Active Note metadata + `Copy Wikilink`/`Open Library`, clickable `Continue Reading` rows to resume PDFs in one click, and clickable `Recent Highlights` cards) and **PDF Reader Mode** (`Kasturi Studio`: `Annotate` \| `Notes` w/ `Matrix | Cards | Bib` export bar, inline `4-pill` status bar, 5 tools, single-row `6`-ink + `+` custom picker + inline Opacity slider, `2×2` actions, and Paper/Zoom controls).
+- **One-Stop Right Sidebar w/ `☰` Navigator &amp; Live Cursor Glimpse (`Reading &amp; Notes` / `Kasturi Workbench` &amp; `Kasturi Library`):** Calm topbar (`<= 36px`) featuring a 3-line `☰` selector menu (`HOME`, `LIBRARY`, `KANBAN`, `KASTURI`, `SYSTEMS`, `ENG &amp; CAREER`, `READING &amp; NOTES`, `APPEARANCE`) whose live preview pane responds instantaneously to cursor hover (telemetry, shelf items, or 1-click theme/stationery controls) before clicking through. Automatically flips between **Markdown / Vault Mode** (`Reading &amp; Notes`: Active Note metadata + `Copy Wikilink`/`Open Library`, clickable `Continue Reading` rows to resume PDFs in one click, and clickable `Recent Highlights` cards) and **PDF Reader Mode** (`Workbench`: `Annotate` \| `Notes` w/ `Matrix | Cards | Bib` export bar, inline `4-pill` status bar, 5 tools, single-row `6`-ink + `+` custom picker + inline Opacity slider, `2×2` actions, and Paper/Zoom controls).
 - **1-Click Workspace Layout Reset (`↩` Leftmost Ribbon Button):** Dedicated curved reset-arrow action pinned at the top of Obsidian's leftmost ribbon, sidebar topbars, and Command Palette (`Reset workspace layout to default`) to restore broken or accidentally dragged sidebars immediately.
 - **Offline Library &amp; Two-Way Companion Notes:** Tracks current page, page count, and active reading time per PDF, resumes at your last page on reopen, and syncs highlights/observations inside fenced `<!-- kasturi-annotations:start/end -->` blocks under `Library/Notes/<Title> - Notes.md` without touching user prose outside the fence.
 - **1-Click Research Deliverable Exporters:** Generate **Literature Synthesis Matrix (`.md`)**, **Study Flashcards Pack (`.md` with collapsible `<details>`)**, and **Annotated Bibliography Dossier (`.md`)** directly from the Right Sidebar or Command Palette.
 - **Social Shareables &amp; GitHub Profile Studio:** Centered wide curved popup (`860px`, `16px` radius) exporting high-DPI PNG share cards (`16:9`, `1:1`, `9:16`) and standalone Dark/Light GitHub stats SVGs via header `Share` buttons or Command Palette.
-- **Zero-`!important` &amp; Zero-`:has()` Stylesheet:** Scoped selector specificity built with zero `!important` and zero `:has()` overrides.
+- **Zero-`!important` &amp; Zero-`backdrop-filter` Stylesheet:** Scoped selector specificity built with zero `!important`, zero `:has()`, zero `backdrop-filter: blur(...)`, `contain: layout style`, and `mix-blend-mode: normal` RGBA overlays.
 
 ---
 
 ## Installation
 
-1. Install **Kasturi PDF Studio** from the Obsidian Community Plugins directory, via BRAT (`Hardik-Sankhla/kasturi-pdf-studio`), or download `manifest.json`, `main.js`, and `styles.css` from [Releases](https://github.com/Hardik-Sankhla/kasturi-pdf-studio/releases/latest) into `<YourVault>/.obsidian/plugins/kasturi-pdf-studio/`.
-2. Enable **Kasturi PDF Studio** under **Settings → Community plugins**.
+1. Install **Kasturi Workbench** from the Obsidian Community Plugins directory, via BRAT (`Hardik-Sankhla/kasturi-pdf-studio`), or download `manifest.json`, `main.js`, and `styles.css` from [Releases](https://github.com/Hardik-Sankhla/kasturi-pdf-studio/releases/latest) into `<YourVault>/.obsidian/plugins/kasturi-pdf-studio/`.
+2. Enable **Kasturi Workbench** under **Settings → Community plugins**.
 
 ---
 
@@ -70,6 +70,6 @@ Zero-reload PDF annotations, structured research observations, offline library p
 ---
 
 <p align="center">
-  <strong>Kasturi 🌸 — Official Obsidian Theme Ecosystem</strong> · v1.1.4 (<a href="./CHANGELOG.md">Changelog</a>)<br/>
-  Made with ❤️ &amp; 🌸 by <a href="https://github.com/Hardik-Sankhla">Hardik Sankhla</a> · <a href="./LICENSE">MIT License</a>.
+  <strong>Kasturi — Official Obsidian Theme Ecosystem</strong> · v1.2.0 (<a href="./CHANGELOG.md">Changelog</a>)<br/>
+  Made by <a href="https://github.com/Hardik-Sankhla">Hardik Sankhla</a> · <a href="./LICENSE">MIT License</a>.
 </p>
